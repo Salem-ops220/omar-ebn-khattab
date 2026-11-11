@@ -6,8 +6,8 @@
 
 backend:
   name: gitlab
-  # Replace with your actual GitLab namespace/project path when deploying:
-  repo: siraj-platform/siraj
+  # GitLab namespace/project path:
+  repo: Salem-ops220/my-first-proeject
   branch: main
   # OAuth 2.0 PKCE (Client-Side Proof Key for Code Exchange - No Secret Required)
   auth_type: pkce
