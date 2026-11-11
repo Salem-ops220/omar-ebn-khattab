@@ -1,0 +1,224 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CourseProgressHeader from '@/components/progress/CourseProgressHeader';
+import { getAllCourses, getCourseLessonsSeparated } from '@/lib/courses';
+import type { CourseCategory } from '@/types';
+
+export function getStaticPaths() {
+  const courses = getAllCourses();
+  return courses.map((course) => ({
+    params: { slug: course.slug },
+    props: { course },
+  }));
+}
+
+interface Props {
+  course: CourseCategory;
+}
+
+const { course } = Astro.props;
+const { availableLessons, plannedLessons } = getCourseLessonsSeparated(course);
+const availableSlugs = availableLessons
+  .map((l) => l.slug)
+  .filter((s): s is string => Boolean(s));
+---
+
+<BaseLayout
+  title={`${course.titleAr} | المسارات التعليمية — سِراج`}
+  description={course.description}
+>
+  <!-- Course Hero Header -->
+  <section class="bg-siraj-emerald text-white py-12 sm:py-16 border-b border-siraj-gold/30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+      <nav class="text-xs text-siraj-sage flex items-center gap-2 flex-wrap" aria-label="مسار الصفحة">
+        <a href="/" class="hover:text-siraj-gold">الرئيسية</a>
+        <span>/</span>
+        <a href="/courses" class="hover:text-siraj-gold">المسارات التعليمية</a>
+        <span>/</span>
+        <span class="text-siraj-gold font-bold">{course.titleAr}</span>
+      </nav>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="px-3.5 py-1 rounded-full bg-white/15 text-siraj-gold text-xs font-bold">
+          المستوى: {course.difficulty}
+        </span>
+        <span class="px-3.5 py-1 rounded-full bg-white/10 text-siraj-sage text-xs font-semibold">
+          المدة التقديرية: {course.estimatedDuration}
+        </span>
+        <span class="px-3.5 py-1 rounded-full bg-white/10 text-siraj-sage text-xs font-semibold">
+          الدروس المتاحة الآن: {availableLessons.length} من {course.lessons.length}
+        </span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-white">{course.titleAr}</h1>
+      <p class="text-base sm:text-lg text-siraj-gold font-semibold">{course.subtitleAr}</p>
+      <p class="text-base sm:text-lg text-siraj-sage/95 max-w-3xl leading-relaxed">
+        {course.description}
+      </p>
+
+      {course.madhhabNote && (
+        <div class="p-4 rounded-xl bg-white/10 border border-siraj-gold/30 text-xs sm:text-sm text-white max-w-3xl">
+          <strong class="text-siraj-gold">اعتماد المذهب المالكي: </strong>
+          {course.madhhabNote}
+        </div>
+      )}
+
+      {course.qalunNote && (
+        <div class="p-4 rounded-xl bg-white/10 border border-white/20 text-xs sm:text-sm text-siraj-sage max-w-3xl">
+          {course.qalunNote}
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- Main Course Detail Body -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10">
+    <!-- Dynamic Client Progress Header & Start/Continue CTA -->
+    <CourseProgressHeader
+      client:load
+      courseSlug={course.slug}
+      availableLessonSlugs={availableSlugs}
+      firstAvailableSlug={availableSlugs[0]}
+    />
+
+    <!-- Course Learning Objectives -->
+    <section class="card-surface p-6 sm:p-8 bg-white">
+      <h2 class="text-xl sm:text-2xl font-extrabold text-siraj-emerald mb-4">
+        أهداف التعلّم في هذا المسار
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        {course.objectives.map((objective, idx) => (
+          <div class="p-3.5 rounded-xl bg-siraj-cream/60 border border-siraj-sage flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-siraj-emerald text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+              {idx + 1}
+            </span>
+            <span class="text-sm sm:text-base text-siraj-text font-medium">{objective}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- SECTION A: Available Lessons (Separated from Planned Lessons) -->
+    <section class="space-y-4" data-testid="available-lessons-section">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-siraj-emerald">
+          الدروس المتاحة للدراسة الآن ({availableLessons.length})
+        </h2>
+      </div>
+
+      {availableLessons.length === 0 ? (
+        <div class="card-surface p-8 bg-white text-center space-y-2">
+          <p class="text-base font-bold text-siraj-text">
+            لا توجد دروس منشورة في هذا المسار حالياً
+          </p>
+          <p class="text-sm text-siraj-muted">
+            جميع دروس هذا المسار في مرحلة الإعداد والمراجعة العلمية. يمكنك البدء حالياً بالدرس التفاعلي الأوّل في مسار الفقه المالكي.
+          </p>
+          <div class="pt-3">
+            <a href="/learn/maliki-wudu-obligations" class="btn-primary text-xs sm:text-sm py-2.5 px-5">
+              انتقل إلى درس فرائض الوضوء السبعة
+            </a>
+          </div>
+        </div>
+      ) : (
+        <div class="space-y-4">
+          {availableLessons.map((lesson, idx) => (
+            <div class="card-surface card-surface-hover p-6 bg-white border-2 border-siraj-gold/50 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="badge-gold">الدرس {idx + 1} • متاح للتجربة التعليمية</span>
+                  <span class="badge-emerald">{lesson.module}</span>
+                  <span class="text-xs text-siraj-muted">{lesson.durationMinutes} دقائق قراءة</span>
+                </div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-siraj-emerald">
+                  <a href={`/learn/${lesson.slug}`} class="hover:underline">
+                    {lesson.titleAr}
+                  </a>
+                </h3>
+                <p class="text-sm sm:text-base text-siraj-text leading-relaxed max-w-2xl">
+                  {lesson.summary}
+                </p>
+              </div>
+
+              <div class="shrink-0">
+                <a
+                  href={`/learn/${lesson.slug}`}
+                  class="btn-primary w-full md:w-auto text-sm py-3 px-6"
+                  data-testid={`start-lesson-${lesson.slug}`}
+                >
+                  <span>ابدأ الدرس</span>
+                  <span>←</span>
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <!-- SECTION B: Planned Lessons (Clearly Labeled قريبًا / قيد الإعداد) -->
+    <section class="space-y-4" data-testid="planned-lessons-section">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-siraj-text">
+            الدروس المخطّطة قيد الإعداد ({plannedLessons.length})
+          </h2>
+          <p class="text-xs sm:text-sm text-siraj-muted mt-1">
+            تُعرض هذه العناوين لبيان الخطة المنهجية للمسار، وستُفتح تباعاً فور اكتمال تحريرها ومراجعتها العلمية.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {plannedLessons.map((lesson) => (
+          <div class="card-surface p-5 bg-siraj-cream/50 border border-siraj-sage flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-siraj-muted bg-white px-2.5 py-0.5 rounded-full border border-siraj-sage">
+                  {lesson.module}
+                </span>
+                <span class="text-xs font-bold text-siraj-muted bg-siraj-sage/60 px-2.5 py-0.5 rounded-full">
+                  قريبًا • {lesson.durationMinutes} د
+                </span>
+              </div>
+              <h3 class="text-lg font-bold text-siraj-text">{lesson.titleAr}</h3>
+              <p class="text-xs sm:text-sm text-siraj-muted leading-relaxed">{lesson.summary}</p>
+            </div>
+            <div class="pt-2 border-t border-siraj-sage/70 flex items-center justify-between text-xs text-siraj-muted">
+              <span>حالة الدرس: قيد الإعداد والمراجعة العلمية</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Course References (When Available) -->
+    {course.references && course.references.length > 0 && (
+      <section class="card-surface p-6 sm:p-8 bg-white space-y-4">
+        <h2 class="text-xl font-extrabold text-siraj-emerald">
+          المصادر المعتمدة في هذا المسار
+        </h2>
+        <ul class="space-y-3">
+          {course.references.map((ref) => (
+            <li class="p-4 rounded-xl bg-siraj-cream/50 border border-siraj-sage flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="font-bold text-sm sm:text-base text-siraj-emerald">{ref.title}</p>
+                {ref.author && <p class="text-xs text-siraj-muted mt-0.5">{ref.author}</p>}
+              </div>
+              {ref.url && (
+                <a
+                  href={ref.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary text-xs py-2 px-4 self-start sm:self-center shrink-0"
+                >
+                  فتح المرجع ↗
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</BaseLayout>

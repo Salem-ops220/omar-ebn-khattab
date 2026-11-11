@@ -1,0 +1,129 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LessonWorkspace from '@/components/lessons/LessonWorkspace';
+import { isLessonAllowedInPublicBuild } from '@/lib/content-guard';
+import { getAdjacentLessons } from '@/lib/courses';
+import type { Lesson } from '@/types';
+
+export async function getStaticPaths() {
+  const allLessons = await getCollection('lessons');
+
+  // Filter out unapproved drafts from public production build
+  const allowedEntries = allLessons.filter((entry) =>
+    isLessonAllowedInPublicBuild({
+      id: entry.data.id,
+      reviewStatus: entry.data.reviewStatus,
+      published: entry.data.published,
+      isPreviewDemo: entry.data.isPreviewDemo,
+      reviewerName: entry.data.reviewerName,
+      sources: entry.data.sources,
+    })
+  );
+
+  return allowedEntries.map((entry) => ({
+    params: { slug: entry.data.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await entry.render();
+
+const lessonData: Lesson = {
+  ...entry.data,
+  slug: entry.data.id,
+};
+
+const { previous, next } = getAdjacentLessons(lessonData.categorySlug, lessonData.id);
+---
+
+<BaseLayout
+  title={`${lessonData.titleAr} | سِراج — SIRAJ`}
+  description={lessonData.description}
+>
+  <!-- Mandatory Religious Review Status Banner for Draft / Preview Content -->
+  {lessonData.reviewStatus !== 'approved' && (
+    <div
+      class="bg-amber-50 border-b-2 border-amber-300 text-amber-950 py-3.5 px-4"
+      role="status"
+      data-testid="scholarly-review-notice"
+    >
+      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-2.5 font-bold">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0"></span>
+          <span>
+            {lessonData.reviewNotice ||
+              'هذا الدرس في مرحلة التجربة وينتظر المراجعة العلمية قبل النشر الرسمي.'}
+          </span>
+        </div>
+        <a
+          href="/editorial-policy"
+          class="text-xs font-extrabold text-siraj-emerald underline hover:text-siraj-emerald-light shrink-0"
+        >
+          الاطّلاع على السياسة العلمية وتوثيق المصادر ←
+        </a>
+      </div>
+    </div>
+  )}
+
+  <!-- Lesson Header & Breadcrumbs -->
+  <section class="bg-siraj-emerald text-white py-10 sm:py-14 border-b border-siraj-gold/30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      <!-- Breadcrumb Navigation -->
+      <nav
+        class="text-xs text-siraj-sage flex items-center gap-2 flex-wrap"
+        aria-label="مسار الدرس"
+        data-testid="lesson-breadcrumb"
+      >
+        <a href="/" class="hover:text-siraj-gold">الرئيسية</a>
+        <span>/</span>
+        <a href="/courses" class="hover:text-siraj-gold">المسارات التعليمية</a>
+        <span>/</span>
+        <a href={`/courses/${lessonData.categorySlug}`} class="hover:text-siraj-gold">
+          {lessonData.category}
+        </a>
+        <span>/</span>
+        <span class="text-siraj-gold font-bold">{lessonData.titleAr}</span>
+      </nav>
+
+      <!-- Badges: Category, Module, Madhhab, Difficulty, Reading Time -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-3 py-1 rounded-full bg-siraj-gold text-siraj-emerald-dark text-xs font-extrabold">
+          {lessonData.category} • {lessonData.module}
+        </span>
+        {lessonData.madhhab === 'maliki' && (
+          <span class="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold">
+            المذهب المالكي
+          </span>
+        )}
+        <span class="px-3 py-1 rounded-full bg-white/10 text-siraj-sage text-xs font-semibold">
+          المستوى: {lessonData.difficulty}
+        </span>
+        <span class="px-3 py-1 rounded-full bg-white/10 text-siraj-sage text-xs font-semibold">
+          وقت القراءة التقديري: {lessonData.durationMinutes} دقائق
+        </span>
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight">
+        {lessonData.titleAr}
+      </h1>
+
+      <p class="text-base sm:text-lg text-siraj-sage/95 max-w-3xl leading-relaxed">
+        {lessonData.description}
+      </p>
+    </div>
+  </section>
+
+  <!-- Interactive Lesson Workspace -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <LessonWorkspace
+      client:load
+      lesson={lessonData}
+      previousLesson={previous}
+      nextLesson={next}
+    >
+      <Content />
+    </LessonWorkspace>
+  </div>
+</BaseLayout>

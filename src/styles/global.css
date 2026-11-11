@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-emerald: #0B4B3A;
+    --color-emerald-light: #176B57;
+    --color-gold: #C49B43;
+    --color-cream: #F8F6EE;
+    --color-sage: #E7EDE3;
+    --color-text: #1E3029;
+    --color-muted: #64736B;
+  }
+
+  html {
+    direction: rtl;
+    scroll-behavior: smooth;
+    background-color: #F8F6EE;
+    color: #1E3029;
+    font-family: 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.75;
+    background-color: #F8F6EE;
+    color: #1E3029;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .islamic-pattern-bg {
+    background-image: radial-gradient(rgba(196, 155, 67, 0.12) 1px, transparent 1px),
+      radial-gradient(rgba(11, 75, 58, 0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: 0 0, 14px 14px;
+  }
+
+  .card-surface {
+    @apply bg-white rounded-2xl border border-siraj-sage shadow-card transition-all duration-200;
+  }
+
+  .card-surface-hover {
+    @apply hover:border-siraj-gold/50 hover:shadow-soft hover:-translate-y-0.5;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-siraj-emerald px-6 py-3.5 text-base font-semibold text-white shadow-soft transition-all duration-200 hover:bg-siraj-emerald-light focus:outline-none focus:ring-2 focus:ring-siraj-gold focus:ring-offset-2 active:scale-[0.99];
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-siraj-gold px-6 py-3.5 text-base font-semibold text-siraj-emerald-dark shadow-gold transition-all duration-200 hover:bg-siraj-gold-dark hover:text-white focus:outline-none focus:ring-2 focus:ring-siraj-emerald focus:ring-offset-2;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-siraj-emerald/20 bg-white px-6 py-3.5 text-base font-semibold text-siraj-emerald transition-all duration-200 hover:border-siraj-emerald hover:bg-siraj-sage/40 focus:outline-none focus:ring-2 focus:ring-siraj-emerald focus:ring-offset-2;
+  }
+
+  .badge-emerald {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-siraj-sage px-3.5 py-1 text-xs font-semibold text-siraj-emerald;
+  }
+
+  .badge-gold {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-siraj-gold-light border border-siraj-gold/30 px-3.5 py-1 text-xs font-semibold text-siraj-emerald-dark;
+  }
+}
+
+/* Custom readable prose styling for Arabic lessons */
+.lesson-prose h2 {
+  @apply text-2xl font-bold text-siraj-emerald mt-8 mb-4 pb-2 border-b border-siraj-sage flex items-center gap-2;
+}
+
+.lesson-prose h3 {
+  @apply text-xl font-bold text-siraj-emerald-light mt-6 mb-3;
+}
+
+.lesson-prose p {
+  @apply text-lg text-siraj-text leading-relaxed mb-4;
+}
+
+.lesson-prose ul {
+  @apply list-disc list-inside space-y-2 mb-6 text-siraj-text text-lg;
+}
+
+.lesson-prose blockquote {
+  @apply border-r-4 border-siraj-gold bg-siraj-cream/70 p-4 rounded-l-xl my-5 text-siraj-emerald-dark font-medium;
+}

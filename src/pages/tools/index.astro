@@ -1,0 +1,41 @@
+---
+import { getEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ToolsHubClient from '@/components/tools/ToolsHubClient';
+
+const wuduLesson = await getEntry('lessons', 'maliki-wudu-obligations');
+const wuduObligations = wuduLesson?.data.obligationsSummary || [];
+const wuduQuizQuestions = wuduLesson?.data.quiz || [];
+---
+
+<BaseLayout
+  title="الأدوات التعليمية التفاعلية | سِراج — SIRAJ"
+  description="أدوات تعليمية تفاعلية لتعلّم ومراجعة الفقه المالكي والعلوم الشرعية: دليل الفقه المالكي، قائمة مراجعة فرائض الوضوء، والاختبار الفقهي."
+>
+  <!-- Page Header -->
+  <section class="bg-siraj-emerald text-white py-12 sm:py-16 border-b border-siraj-gold/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      <nav class="text-xs text-siraj-sage flex items-center gap-2" aria-label="مسار الصفحة">
+        <a href="/" class="hover:text-siraj-gold">الرئيسية</a>
+        <span>/</span>
+        <span class="text-siraj-gold font-bold">أدوات التعلّم التفاعلية</span>
+      </nav>
+
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-white">
+        أدوات سراج التعليمية التفاعلية
+      </h1>
+      <p class="text-base sm:text-lg text-siraj-sage max-w-3xl leading-relaxed">
+        أدوات عملية لمساعدة المتعلّم على تثبيت المسائل الشرعية ومراجعة الفرائض، مع التمييز الصريح بين الأدوات العاملة حالياً وتلك التي تنتظر استكمال المراجعة العلمية.
+      </p>
+    </div>
+  </section>
+
+  <!-- Main Tools Hub Content -->
+  <section class="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <ToolsHubClient
+      client:load
+      wuduObligations={wuduObligations}
+      wuduQuizQuestions={wuduQuizQuestions}
+    />
+  </section>
+</BaseLayout>

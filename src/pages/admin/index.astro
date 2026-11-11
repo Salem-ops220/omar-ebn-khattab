@@ -1,0 +1,226 @@
+---
+// SIRAJ Admin CMS Route (/admin/ and /admin)
+// Serves the Decap CMS application with GitLab OAuth 2.0 PKCE & Arabic RTL Preview
+---
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>إدارة المحتوى العلمي | سِراج — SIRAJ Admin CMS</title>
+    <link rel="icon" type="image/jpeg" href="/brand/siraj-logo.jpg" />
+    <link rel="cms-config-url" type="text/yaml" href="/admin/config.yml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style is:inline>
+      body {
+        margin: 0;
+        background-color: #f8f6ee;
+        font-family: 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif;
+      }
+      .siraj-cms-topbar {
+        background: linear-gradient(90deg, #073529 0%, #0b4b3a 100%);
+        color: #ffffff;
+        padding: 10px 20px;
+        font-size: 13px;
+        border-bottom: 2px solid #c49b43;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        direction: rtl;
+      }
+      .siraj-cms-topbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+      }
+      .siraj-cms-topbar-brand img {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        border: 1px solid #c49b43;
+      }
+      .siraj-cms-badge {
+        background: rgba(196, 155, 67, 0.2);
+        color: #f4ecda;
+        border: 1px solid rgba(196, 155, 67, 0.5);
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .siraj-cms-links a {
+        color: #f4ecda;
+        text-decoration: none;
+        margin-right: 14px;
+        font-weight: 600;
+      }
+      .siraj-cms-links a:hover {
+        color: #c49b43;
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Security & Editorial Workflow Banner -->
+    <div class="siraj-cms-topbar">
+      <div class="siraj-cms-topbar-brand">
+        <img src="/brand/siraj-logo.jpg" alt="SIRAJ" />
+        <span>بوابة الإدارة العلمية والتحريرية — سِراج (Decap CMS + GitLab OAuth PKCE)</span>
+        <span class="siraj-cms-badge">سير العمل: مسودة ← قيد المراجعة ← معتمد ← منشور</span>
+      </div>
+      <div class="siraj-cms-links">
+        <a href="/learn/maliki-wudu-obligations" target="_blank" rel="noopener">
+          معاينة درس الوضوء ↗
+        </a>
+        <a href="/editorial-policy" target="_blank" rel="noopener">
+          السياسة العلمية ↗
+        </a>
+        <a href="/">العودة إلى الموقع العام ←</a>
+      </div>
+    </div>
+
+    <!-- Decap CMS Mount Root -->
+    <div id="nc-root"></div>
+
+    <!-- Load Official Decap CMS Bundle -->
+    <script is:inline src="https://unpkg.com/decap-cms@^3.4.0/dist/decap-cms.js"></script>
+
+    <!-- Register SIRAJ Arabic RTL Preview Styling & Custom Lesson Preview Template -->
+    <script is:inline>
+      (function () {
+        if (typeof window.CMS === 'undefined') return;
+
+        window.CMS.registerPreviewStyle(
+          'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap'
+        );
+        window.CMS.registerPreviewStyle(
+          `
+          html, body {
+            direction: rtl;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            background: #F8F6EE;
+            color: #1E3029;
+            padding: 20px;
+            line-height: 1.75;
+          }
+          .preview-card {
+            background: #FFFFFF;
+            border: 1px solid #E7EDE3;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px -4px rgba(11, 75, 58, 0.06);
+          }
+          .preview-notice-draft {
+            background: #FFFBEB;
+            border: 2px solid #FCD34D;
+            color: #78350F;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            margin-bottom: 16px;
+          }
+          .preview-notice-approved {
+            background: #ECFDF5;
+            border: 2px solid #6EE7B7;
+            color: #064E3B;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            margin-bottom: 16px;
+          }
+          .preview-title {
+            color: #0B4B3A;
+            font-size: 28px;
+            font-weight: 800;
+            margin: 8px 0;
+          }
+          .preview-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #176B57;
+            margin-bottom: 12px;
+          }
+          .preview-badge {
+            background: #E7EDE3;
+            padding: 4px 10px;
+            border-radius: 999px;
+          }
+        `,
+          { raw: true }
+        );
+
+        var h = window.h;
+        if (!h || !window.createClass) return;
+
+        var LessonPreview = window.createClass({
+          render: function () {
+            var entry = this.props.entry;
+            var titleAr = entry.getIn(['data', 'titleAr']) || 'بدون عنوان';
+            var category = entry.getIn(['data', 'category']) || '';
+            var moduleName = entry.getIn(['data', 'module']) || '';
+            var difficulty = entry.getIn(['data', 'difficulty']) || 'مبتدئ';
+            var duration = entry.getIn(['data', 'durationMinutes']) || 5;
+            var reviewStatus = entry.getIn(['data', 'reviewStatus']) || 'draft';
+            var published = entry.getIn(['data', 'published']) || false;
+            var reviewerName = entry.getIn(['data', 'reviewerName']) || '';
+            var reviewNotice =
+              entry.getIn(['data', 'reviewNotice']) ||
+              'هذا الدرس في مرحلة التجربة وينتظر المراجعة العلمية قبل النشر الرسمي.';
+            var description = entry.getIn(['data', 'description']) || '';
+
+            var statusLabel =
+              reviewStatus === 'approved' && published && reviewerName
+                ? 'معتمد ومنشور رسمياً — المراجع العلمي: ' + reviewerName
+                : 'حالة المراجعة العلمية (' + reviewStatus + '): ' + reviewNotice;
+
+            return h(
+              'div',
+              {},
+              h(
+                'div',
+                {
+                  className:
+                    reviewStatus === 'approved' && published && reviewerName
+                      ? 'preview-notice-approved'
+                      : 'preview-notice-draft',
+                },
+                statusLabel
+              ),
+              h(
+                'div',
+                { className: 'preview-card' },
+                h(
+                  'div',
+                  { className: 'preview-meta' },
+                  h('span', { className: 'preview-badge' }, category + ' • ' + moduleName),
+                  h('span', { className: 'preview-badge' }, 'المستوى: ' + difficulty),
+                  h('span', { className: 'preview-badge' }, duration + ' دقائق قراءة')
+                ),
+                h('h1', { className: 'preview-title' }, titleAr),
+                h('p', {}, description),
+                h('hr', { style: { borderColor: '#E7EDE3', margin: '16px 0' } }),
+                h('div', {}, this.props.widgetFor('body'))
+              )
+            );
+          },
+        });
+
+        window.CMS.registerPreviewTemplate('lessons', LessonPreview);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import DashboardClient from '@/components/progress/DashboardClient';
+import { getAllCourses } from '@/lib/courses';
+
+const courses = getAllCourses();
+---
+
+<BaseLayout
+  title="لوحة التقدّم الدراسي | سِراج — SIRAJ"
+  description="تابع دروسك المكتملة، نتائج الاختبارات، الدروس المحفوظة، وملاحظاتك الخاصة المحفوظة محلياً بخصوصية كاملة."
+>
+  <!-- Page Header -->
+  <section class="bg-siraj-emerald text-white py-12 sm:py-14 border-b border-siraj-gold/30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+      <nav class="text-xs text-siraj-sage flex items-center gap-2" aria-label="مسار الصفحة">
+        <a href="/" class="hover:text-siraj-gold">الرئيسية</a>
+        <span>/</span>
+        <span class="text-siraj-gold font-bold">لوحة التقدّم الدراسي</span>
+      </nav>
+
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-white">
+        لوحة التقدّم والمراجعة الشخصية
+      </h1>
+      <p class="text-base text-siraj-sage max-w-2xl leading-relaxed">
+        سجلّك التعلّمي الحقيقي للدروس المكتملة ونتائج الاختبارات والملاحظات، محفوظٌ بالكامل على متصفحك دون الحاجة لحساب شخصي.
+      </p>
+    </div>
+  </section>
+
+  <!-- Interactive Progress Dashboard -->
+  <section class="py-10 sm:py-14 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <DashboardClient client:load courses={courses} />
+  </section>
+</BaseLayout>

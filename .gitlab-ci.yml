@@ -1,0 +1,76 @@
+image: node:20-alpine
+
+stages:
+  - install
+  - quality
+  - test
+  - build
+  - validate
+
+variables:
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
+  ASTRO_TELEMETRY_DISABLED: "1"
+
+workflow:
+  rules:
+    # Run pipeline on Decap CMS Editorial Workflow Merge Requests and Protected Production Branch (main)
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "main"
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+    - node_modules/
+
+install_dependencies:
+  stage: install
+  script:
+    - npm ci
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+
+lint_and_typecheck:
+  stage: quality
+  needs: ["install_dependencies"]
+  script:
+    - npm run typecheck
+    - npm run validate:content
+
+unit_tests:
+  stage: test
+  needs: ["install_dependencies"]
+  script:
+    - npm run test
+
+build_site:
+  stage: build
+  needs: ["lint_and_typecheck", "unit_tests"]
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
+
+validate_output:
+  stage: validate
+  needs: ["build_site"]
+  script:
+    - npm run validate:content
+    - test -f dist/index.html
+    - test -f dist/admin/index.html
+    - test -f dist/admin/config.yml
+    - test -f dist/courses/index.html
+    - test -f dist/courses/maliki-fiqh/index.html
+    - test -f dist/learn/maliki-wudu-obligations/index.html
+    - test -f dist/tools/index.html
+    - test -f dist/dashboard/index.html
+    - test -f dist/about/index.html
+    - test -f dist/editorial-policy/index.html
+    - test ! -d dist/learn/unpublished-draft-sample

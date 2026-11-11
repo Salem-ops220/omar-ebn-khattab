@@ -1,0 +1,54 @@
+---
+import '@/styles/global.css';
+import NavbarClient from '@/components/layout/NavbarClient';
+import Footer from '@/components/layout/Footer.astro';
+import { getSearchableCatalogItems } from '@/lib/courses';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'سِراج | SIRAJ — تعلّم دينك، خطوة بخطوة',
+  description = 'منصّة إسلامية مجانية لتعلّم القرآن الكريم، والفقه المالكي، والسيرة النبوية، والأخلاق، بأسلوب مبسّط وتفاعلي.',
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+const searchableItems = getSearchableCatalogItems();
+---
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/jpeg" href="/brand/siraj-logo.jpg" />
+
+    <!-- Arabic Typography: IBM Plex Sans Arabic & Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen flex flex-col bg-siraj-cream text-siraj-text antialiased selection:bg-siraj-gold/30 selection:text-siraj-emerald-dark">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-siraj-emerald focus:text-white focus:rounded-xl"
+    >
+      تخطّي إلى المحتوى الرئيسي
+    </a>
+
+    <NavbarClient client:load currentPath={currentPath} searchableItems={searchableItems} />
+
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <Footer />
+  </body>
+</html>
