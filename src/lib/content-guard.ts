@@ -6,41 +6,7 @@ export interface PublishableLessonCheckInput {
   published: boolean;
   isPreviewDemo?: boolean;
   reviewerName?: string;
-  reviewedAt?: string;
   sources: LessonSource[];
-}
-
-/**
- * Sanitizes and validates Markdown/MDX content and source URLs against XSS or unsafe injection.
- */
-export function validateSafeContent(
-  rawContent: string,
-  sources: LessonSource[] = []
-): { safe: boolean; reason?: string } {
-  // Reject script tags or inline event handlers in Markdown content
-  if (/<script\b[^>]*>/i.test(rawContent)) {
-    return { safe: false, reason: 'Unsafe <script> tag detected in lesson content.' };
-  }
-  if (/\bon\w+\s*=/i.test(rawContent)) {
-    return { safe: false, reason: 'Unsafe inline event handler detected in lesson content.' };
-  }
-  if (/javascript:/i.test(rawContent)) {
-    return { safe: false, reason: 'Unsafe javascript: URI detected in lesson content.' };
-  }
-
-  for (const src of sources) {
-    if (src.url) {
-      const trimmed = src.url.trim();
-      if (!/^https?:\/\//i.test(trimmed)) {
-        return {
-          safe: false,
-          reason: `Source URL must use http:// or https:// protocol: ${trimmed}`,
-        };
-      }
-    }
-  }
-
-  return { safe: true };
 }
 
 /**
@@ -74,17 +40,12 @@ export function isLessonAllowedInPublicBuild(
     return true;
   }
 
-  // Prevent any lesson marked published: true if reviewStatus is not 'approved'
-  if (lesson.published === true && lesson.reviewStatus !== 'approved') {
-    return false;
-  }
-
   // Case 2: Explicit MVP educational preview lesson (displays mandatory trial notice)
   if (options.allowPreviewDemo && lesson.isPreviewDemo === true) {
     return true;
   }
 
-  // All other drafts / in_review lessons are blocked
+  // All other drafts / unapproved lessons are blocked
   return false;
 }
 

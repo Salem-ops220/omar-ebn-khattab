@@ -35,12 +35,10 @@ export interface Lesson {
   category: string;
   categorySlug: string;
   module: string;
-  order?: number;
   madhhab?: Madhhab;
   difficulty: 'مبتدئ' | 'متوسط' | 'متقدم';
   description: string;
   durationMinutes: number;
-  featuredImage?: string;
   objectives: string[];
   keywords: string[];
   reviewStatus: ReviewStatus;
@@ -63,7 +61,6 @@ export interface Lesson {
   videoId?: string;
   videoUrl?: string;
   audioUrl?: string;
-  externalMediaUrl?: string;
   quiz: QuizQuestion[];
 }
 

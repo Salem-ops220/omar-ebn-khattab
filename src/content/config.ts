@@ -8,12 +8,10 @@ const lessonsCollection = defineCollection({
     category: z.string(),
     categorySlug: z.string(),
     module: z.string(),
-    order: z.number().default(1),
     madhhab: z.enum(['maliki']).optional(),
     difficulty: z.enum(['مبتدئ', 'متوسط', 'متقدم']),
     description: z.string(),
     durationMinutes: z.number(),
-    featuredImage: z.string().optional(),
     objectives: z.array(z.string()),
     keywords: z.array(z.string()),
     reviewStatus: z.enum(['draft', 'in_review', 'approved']),
@@ -62,7 +60,6 @@ const lessonsCollection = defineCollection({
     videoId: z.string().optional(),
     videoUrl: z.string().optional(),
     audioUrl: z.string().optional(),
-    externalMediaUrl: z.string().optional(),
     quiz: z.array(
       z.object({
         id: z.string(),
@@ -75,44 +72,6 @@ const lessonsCollection = defineCollection({
   }),
 });
 
-const coursesCollection = defineCollection({
-  type: 'content',
-  schema: z.object({
-    id: z.string(),
-    order: z.number().default(1),
-    titleAr: z.string(),
-    subtitleAr: z.string(),
-    description: z.string(),
-    difficulty: z.enum(['مبتدئ', 'مبتدئ إلى متوسط']),
-    estimatedDuration: z.string(),
-    madhhabNote: z.string().optional(),
-    qalunNote: z.string().optional(),
-    iconName: z.enum(['book-open', 'scale', 'compass', 'heart-handshake']),
-    accentColor: z.string(),
-    objectives: z.array(z.string()),
-    lessons: z.array(
-      z.object({
-        id: z.string(),
-        slug: z.string().optional(),
-        titleAr: z.string(),
-        summary: z.string(),
-        durationMinutes: z.number(),
-        status: z.enum(['available', 'preview', 'coming_soon']),
-        module: z.string(),
-      })
-    ),
-    references: z.array(
-      z.object({
-        title: z.string(),
-        author: z.string().optional(),
-        url: z.string().optional(),
-        reference: z.string().optional(),
-      })
-    ),
-  }),
-});
-
 export const collections = {
   lessons: lessonsCollection,
-  courses: coursesCollection,
 };

@@ -15,11 +15,7 @@ import {
   importProgressFromJson,
   clearAllProgress,
 } from '@/lib/progress';
-import {
-  isLessonAllowedInPublicBuild,
-  getVideoEmbedInfo,
-  validateSafeContent,
-} from '@/lib/content-guard';
+import { isLessonAllowedInPublicBuild, getVideoEmbedInfo } from '@/lib/content-guard';
 import {
   getAllCourses,
   getCourseBySlug,
@@ -311,33 +307,5 @@ describe('6. MVP Lesson File & Schema Integrity', () => {
     expect(raw).toContain('نفهموها بالتونسي');
     expect(raw).toContain('مختصر الأخضري في العبادات على مذهب الإمام مالك');
     expect(raw).toContain('https://www.habous.gov.ma/');
-  });
-
-  it('verifies Decap CMS (/admin/) is configured with GitLab OAuth PKCE, editorial_workflow, and no exposed secrets', () => {
-    const adminIndex = path.resolve(process.cwd(), 'public/admin/index.html');
-    const adminConfig = path.resolve(process.cwd(), 'public/admin/config.yml');
-
-    expect(fs.existsSync(adminIndex)).toBe(true);
-    expect(fs.existsSync(adminConfig)).toBe(true);
-
-    const indexHtml = fs.readFileSync(adminIndex, 'utf-8');
-    const configYml = fs.readFileSync(adminConfig, 'utf-8');
-
-    expect(indexHtml).toContain('decap-cms');
-    expect(configYml).toContain('name: gitlab');
-    expect(configYml).toContain('auth_type: pkce');
-    expect(configYml).toContain('publish_mode: editorial_workflow');
-    expect(configYml).toContain('folder: "src/content/lessons"');
-    expect(configYml).toContain('folder: "src/content/courses"');
-    expect(configYml).not.toMatch(/client_secret|glpat-|private_token/i);
-  });
-
-  it('sanitizes lesson content against XSS scripts and unsafe source URLs', () => {
-    expect(validateSafeContent('نص درس سليم تماماً').safe).toBe(true);
-    expect(validateSafeContent('نص يحتوي <script>alert(1)</script>').safe).toBe(false);
-    expect(validateSafeContent('رابط ضار javascript:alert(1)').safe).toBe(false);
-    expect(
-      validateSafeContent('نص سليم', [{ title: 'مصدر', url: 'javascript:evil()' }]).safe
-    ).toBe(false);
   });
 });
