@@ -1,8 +1,8 @@
 {
-  "name": "siraj",
+  "name": "omar-school-biskra",
   "type": "module",
   "version": "1.0.0",
-  "description": "SIRAJ | سراج — منصّة إسلامية مجانية لتعلّم الدين بخطوات منهجية ومبسّطة",
+  "description": "مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",

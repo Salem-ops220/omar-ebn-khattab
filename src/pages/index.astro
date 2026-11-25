@@ -6,29 +6,31 @@ const courses = getAllCourses();
 ---
 
 <BaseLayout
-  title="سِراج | SIRAJ — تعلّم دينك، خطوة بخطوة"
-  description="منصّة إسلامية مجانية لتعلّم القرآن الكريم، والفقه المالكي، والسيرة النبوية، والأخلاق، بأسلوب مبسّط وتفاعلي."
+  title="مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة"
+  description="المنصّة التعليمية الرقمية التابعة لمدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة — لتعلّم القرآن الكريم، والفقه المالكي، والسيرة النبوية، والأخلاق."
 >
   <!-- HERO SECTION -->
-  <section class="relative overflow-hidden islamic-pattern-bg border-b border-siraj-sage py-14 sm:py-20 lg:py-24">
+  <section class="relative overflow-hidden islamic-pattern-bg border-b border-siraj-sage py-12 sm:py-20 lg:py-24">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         <!-- Hero Text Column -->
         <div class="lg:col-span-7 space-y-6 text-right">
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-siraj-gold/40 shadow-sm">
-            <span class="w-2 h-2 rounded-full bg-siraj-gold"></span>
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-siraj-gold/50 shadow-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-siraj-gold"></span>
             <span class="text-xs sm:text-sm font-bold text-siraj-emerald">
-              مبادرة تعليمية مجانية • صدقة جارية • علمٌ ينفع، وأثرٌ يبقى
+              مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة • علمٌ ينفع، وأثرٌ يبقى
             </span>
           </div>
 
           <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-siraj-emerald leading-[1.25] tracking-tight">
-            سراج — تعلّم دينك،
-            <span class="text-siraj-gold-dark block sm:inline"> خطوة بخطوة</span>
+            مدرسة عمر بن الخطاب
+            <span class="text-siraj-gold-dark block text-2xl sm:text-4xl mt-2">
+              لتعليم القرآن الكريم وترتيله — بسكرة
+            </span>
           </h1>
 
           <p class="text-lg sm:text-xl text-siraj-text/90 leading-relaxed max-w-2xl">
-            منصّة إسلامية مجانية لتعلّم القرآن الكريم، والفقه المالكي، والسيرة النبوية، والأخلاق، بأسلوب مبسّط وتفاعلي.
+            مرحباً بكم في الفضاء التعليمي الرقمي <strong>لمدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة</strong> لتعلّم القرآن الكريم وترتيله برواية قالون، والفقه المالكي، والسيرة النبوية، والأخلاق، بأسلوب مبسّط وتفاعلي.
           </p>
 
           <div class="flex flex-wrap items-center gap-4 pt-2">
@@ -42,13 +44,20 @@ const courses = getAllCourses();
             <a href="#categories" class="btn-secondary text-base px-7 py-4" data-testid="hero-secondary-cta">
               <span>اكتشف المسارات</span>
             </a>
+
+            <a
+              href="/course-builder"
+              class="inline-flex items-center gap-2 px-5 py-4 rounded-xl bg-siraj-gold-light border border-siraj-gold text-siraj-emerald-dark font-bold text-sm hover:bg-siraj-gold hover:text-white transition-all"
+            >
+              <span>+ رفع درس جديد للمدرسة</span>
+            </a>
           </div>
 
           <!-- Core Pillars Strip -->
           <div class="pt-6 grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-siraj-sage/80 text-xs sm:text-sm">
             <div class="flex items-center gap-2 text-siraj-text font-semibold">
               <span class="w-2.5 h-2.5 rounded-full bg-siraj-emerald"></span>
-              <span>مجانية بالكامل وبدون إعلانات</span>
+              <span>ترتيل القرآن برواية قالون</span>
             </div>
             <div class="flex items-center gap-2 text-siraj-text font-semibold">
               <span class="w-2.5 h-2.5 rounded-full bg-siraj-gold"></span>
@@ -56,38 +65,26 @@ const courses = getAllCourses();
             </div>
             <div class="flex items-center gap-2 text-siraj-text font-semibold col-span-2 sm:col-span-1">
               <span class="w-2.5 h-2.5 rounded-full bg-siraj-emerald-light"></span>
-              <span>مصادر موثّقة ولغة عربية واضحة</span>
+              <span>مجانية بالكامل • صدقة جارية</span>
             </div>
           </div>
         </div>
 
-        <!-- Hero Visual Composition (Arch, Lantern Logo, Open Book Card) -->
+        <!-- Hero Visual Composition (School Official Emblem) -->
         <div class="lg:col-span-5">
           <div class="relative mx-auto max-w-md">
-            <!-- Decorative Islamic Arch Frame -->
-            <div class="rounded-t-[140px] rounded-b-3xl bg-gradient-to-b from-siraj-emerald to-siraj-emerald-dark p-6 sm:p-8 text-white shadow-2xl border-2 border-siraj-gold/40">
+            <div class="rounded-3xl bg-gradient-to-b from-siraj-emerald to-siraj-emerald-dark p-6 sm:p-7 text-white shadow-2xl border-2 border-siraj-gold/50">
               <div class="flex flex-col items-center text-center space-y-5">
-                <div class="w-32 h-32 sm:w-36 sm:h-36 rounded-2xl bg-white p-2 shadow-gold border-2 border-siraj-gold">
+                <!-- Official School Banner Logo -->
+                <div class="w-full rounded-2xl bg-white p-2.5 shadow-gold border-2 border-siraj-gold overflow-hidden">
                   <img
-                    src="/brand/siraj-logo.jpg"
-                    alt="شعار سراج — القنديل المضيء والكتاب المفتوح"
-                    class="w-full h-full object-contain rounded-xl"
-                    width="144"
-                    height="144"
+                    src="/brand/omar-school-logo.jpg"
+                    alt="مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله - بسكرة"
+                    class="w-full h-auto object-contain rounded-xl"
                   />
                 </div>
 
-                <div class="space-y-1.5">
-                  <p class="text-xs font-bold tracking-widest uppercase text-siraj-gold">
-                    SIRAJ LEARNING PLATFORM
-                  </p>
-                  <h2 class="text-2xl font-extrabold text-white">علمٌ ينفع، وأثرٌ يبقى</h2>
-                  <p class="text-xs sm:text-sm text-siraj-sage leading-relaxed">
-                    دروس قصيرة ومرتّبة تناسب المبتدئين والشباب والمهنيين والأسر، مع ملخّصات بصرية واختبارات تفاعلية.
-                  </p>
-                </div>
-
-                <!-- Quick Featured Lesson Card inside the Arch -->
+                <!-- Quick Featured Lesson Card inside the Frame -->
                 <div class="w-full rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-4 text-right space-y-2.5">
                   <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold bg-siraj-gold text-siraj-emerald-dark px-2.5 py-0.5 rounded-full">
@@ -121,17 +118,22 @@ const courses = getAllCourses();
   <section id="categories" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
       <div>
-        <span class="badge-emerald mb-2">المسارات التعليمية الأربعة</span>
+        <span class="badge-emerald mb-2">حلقات ومسارات المدرسة</span>
         <h2 class="text-2xl sm:text-4xl font-extrabold text-siraj-emerald">
-          اختر مسارك التعلّمي
+          المسارات التعليمية في مدرسة عمر بن الخطاب
         </h2>
         <p class="text-base text-siraj-muted mt-2 max-w-2xl">
-          صُمّمت المسارات لتغطية ما يحتاجه المسلم في عقيدته وعبادته اليومية وفهمه لكتاب الله وسيرة نبيّه ﷺ وتزكية نفسه.
+          صُمّمت المسارات لتغطية تحفيظ وترتيل وتفسير القرآن الكريم، وفقه العبادات على المذهب المالكي، والسيرة النبوية، وتزكية النفس.
         </p>
       </div>
-      <a href="/courses" class="btn-secondary text-sm py-2.5 px-5 self-start md:self-auto">
-        عرض جميع المسارات بالتفصيل
-      </a>
+      <div class="flex items-center gap-3 self-start md:self-auto">
+        <a href="/course-builder" class="btn-gold text-sm py-2.5 px-5">
+          + إضافة درس جديد
+        </a>
+        <a href="/courses" class="btn-secondary text-sm py-2.5 px-5">
+          عرض جميع المسارات
+        </a>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -257,12 +259,12 @@ const courses = getAllCourses();
     </div>
   </section>
 
-  <!-- HOW SIRAJ LEARNING WORKS -->
+  <!-- HOW LEARNING WORKS -->
   <section class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="text-center max-w-2xl mx-auto mb-12">
       <span class="badge-emerald mb-2">منهجية التعلّم</span>
       <h2 class="text-2xl sm:text-4xl font-extrabold text-siraj-emerald">
-        كيف تتعلّم في منصّة سراج؟
+        كيف تتعلّم في مدرسة عمر بن الخطاب ببسكرة؟
       </h2>
       <p class="text-base text-siraj-muted mt-2">
         خطوات واضحة تجمع بين التأصيل العلمي من المتون المعتمدة وبين سهولة العرض التفاعلي الحديث.
@@ -309,18 +311,23 @@ const courses = getAllCourses();
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-siraj-gold text-xs font-bold mb-2">
-            أدوات سراج التعليمية
+            الأدوات التعليمية للمدرسة
           </span>
           <h2 class="text-2xl sm:text-4xl font-extrabold text-white">
             أدوات مساندة لتثبيت العلم الشرعي
           </h2>
           <p class="text-sm sm:text-base text-siraj-sage mt-2 max-w-2xl">
-            وفّرنا أدوات تفاعلية للمراجعة الذاتية، مع شفافية تامّة في التمييز بين الأدوات المتاحة الآن وتلك التي تنتظر المراجعة العلمية.
+            وفّرنا أدوات تفاعلية للمراجعة الذاتية ولإعداد الدروس، مع شفافية تامّة في التمييز بين الأدوات المتاحة الآن وتلك التي تنتظر المراجعة العلمية.
           </p>
         </div>
-        <a href="/tools" class="btn-gold text-sm py-3 px-6 shrink-0 self-start md:self-auto">
-          استكشف صفحة الأدوات
-        </a>
+        <div class="flex items-center gap-3 shrink-0 self-start md:self-auto">
+          <a href="/course-builder" class="btn-secondary text-sm py-3 px-5">
+            أداة رفع الدروس للمدرسة
+          </a>
+          <a href="/tools" class="btn-gold text-sm py-3 px-6">
+            استكشف صفحة الأدوات
+          </a>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -346,14 +353,14 @@ const courses = getAllCourses();
           </a>
         </div>
 
-        <div class="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-3">
-          <span class="text-xs font-bold text-siraj-sage/75">قيد الإعداد والمراجعة</span>
-          <h3 class="text-xl font-bold text-white">الباحث القرآني وحاسبة الزكاة</h3>
-          <p class="text-sm text-siraj-sage/85 leading-relaxed">
-            أدوات مخطّطة ستُفعّل فقط بعد ربط النص القرآني المحقّق واعتماد المعادلات الفقهية من المختصين.
+        <div class="p-6 rounded-2xl bg-white/10 border border-siraj-gold/40 space-y-3">
+          <span class="text-xs font-bold text-siraj-gold">خاص بمعلمي المدرسة</span>
+          <h3 class="text-xl font-bold text-white">أداة إضافة ورفع الدروس</h3>
+          <p class="text-sm text-siraj-sage leading-relaxed">
+            نموذج ميسّر لإعداد دروس مدرسة عمر بن الخطاب ببسكرة (مع الفيديو، والاختبار، والمصادر) وتصديرها جاهزة للنشر.
           </p>
-          <a href="/tools" class="inline-block text-xs font-bold text-siraj-sage hover:underline pt-2">
-            اقرأ تفاصيل الخطة العلمية ←
+          <a href="/course-builder" class="inline-block text-xs font-bold text-siraj-gold hover:underline pt-2">
+            فتح أداة رفع الدروس ←
           </a>
         </div>
       </div>
@@ -365,21 +372,21 @@ const courses = getAllCourses();
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <!-- Charitable Mission -->
       <div class="card-surface p-8 bg-white space-y-4">
-        <span class="badge-gold">رسالتنا الخيرية • صدقة جارية</span>
+        <span class="badge-gold">رسالة المدرسة • صدقة جارية</span>
         <h2 class="text-2xl sm:text-3xl font-extrabold text-siraj-emerald">
-          علمٌ نافع متاح للجميع بلا مقابل
+          مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة
         </h2>
         <p class="text-base text-siraj-text leading-relaxed">
-          أُنشئت منصّة <strong>سِراج</strong> لتكون وقفاً رقمياً ومبادرة خيرية مستمرة (صدقة جارية) تُعين المسلم — في تونس والمغرب العربي وسائر أنحاء العالم — على تعلّم أساسيات دينه الحنيف بيسر ووضوح.
+          تهدف <strong>مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة</strong> إلى تقديم دروس قرآنية وشرعية مجانية ومؤصّلة تُعين المتعلمين على إتقان التلاوة وفهم أحكام دينهم.
         </p>
         <ul class="space-y-2 text-sm text-siraj-text pt-2">
           <li>• مجانية بالكامل للمتعلمين، ولا تتضمن أي اشتراكات مالية أو إعلانات تجارية.</li>
-          <li>• مصمّمة لتعمل بأقل تكلفة تقنية ممكنة لضمان استدامتها طويلًا.</li>
-          <li>• تراعي الخصوصية الفقهية التونسية والمغاربية باعتماد المذهب المالكي ورواية قالون.</li>
+          <li>• عناية خاصة بتعليم القرآن الكريم وترتيله برواية قالون عن نافع المدني.</li>
+          <li>• تدريس فقه العبادات على المذهب المالكي المعتمد في تونس والمغرب العربي.</li>
         </ul>
         <div class="pt-2">
           <a href="/about" class="text-sm font-extrabold text-siraj-emerald hover:underline">
-            اقرأ المزيد عن رؤية سراج ←
+            اقرأ المزيد عن مدرسة عمر بن الخطاب ببسكرة ←
           </a>
         </div>
       </div>
@@ -391,7 +398,7 @@ const courses = getAllCourses();
           منهجية صارمة في التوثيق والمراجعة
         </h2>
         <p class="text-base text-siraj-text leading-relaxed">
-          العلوم الشرعية دينٌ وأمانة؛ لذلك تلتزم منصّة سراج بالشفافية الكاملة في عرض مصادر كل درس وحالة مراجعته العلمية:
+          العلوم الشرعية دينٌ وأمانة؛ لذلك تلتزم مدرسة عمر بن الخطاب ببسكرة بالشفافية الكاملة في عرض مصادر كل درس وحالة مراجعته العلمية:
         </p>
         <ul class="space-y-2 text-sm text-siraj-text pt-2">
           <li>• ربط كل درس بالمتون والمصادر المعتمدة (مثل مختصر الأخضري في الفقه المالكي).</li>
@@ -413,27 +420,23 @@ const courses = getAllCourses();
     <div class="text-center mb-10">
       <span class="badge-emerald mb-2">أسئلة متكررة</span>
       <h2 class="text-2xl sm:text-3xl font-extrabold text-siraj-emerald">
-        إجابات واضحة حول منصّة سراج
+        إجابات واضحة حول مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة
       </h2>
     </div>
 
     <div class="space-y-4">
       {[
         {
-          q: 'هل منصّة سراج مجانية بالكامل؟ وهل أحتاج إلى إنشاء حساب؟',
-          a: 'نعم، المنصّة مجانية 100% لوجه الله تعالى ولا تتطلب إنشاء حساب أو بريد إلكتروني في هذا الإصدار. يُحفظ تقدّمك الدراسي محلياً على متصفحك مع إمكانية تصديره كملف JSON.',
+          q: 'هل الدروس في منصّة مدرسة عمر بن الخطاب ببسكرة مجانية بالكامل؟',
+          a: 'نعم، المنصّة مجانية 100% لوجه الله تعالى ولا تتطلب إنشاء حساب أو بريد إلكتروني. يُحفظ تقدّمك الدراسي محلياً على متصفحك مع إمكانية تصديره كملف JSON.',
         },
         {
-          q: 'أيّ مذهب فقهي تعتمده المنصّة في دروس العبادات؟',
-          a: 'تعتمد منصّة سراج في منهج الفقه والعبادات (الطهارة، الوضوء، الصلاة، الصيام، الزكاة، الحج) المذهب المالكي المعتمد في تونس والمغرب العربي، مع الإحالة الصريحة إلى المتون المالكية المقرّرة.',
+          q: 'كيف يمكن لمعلمي المدرسة رفع دروس ودورات جديدة على الموقع؟',
+          a: 'وفّرنا صفحة «إضافة درس» (/course-builder) التي تتيح لمعلمي مدرسة عمر بن الخطاب إدخال عنوان الدرس، والشرح، ورابط الفيديو أو الصوت، والأسئلة التفاعلية، وتنزيل ملف الدرس جاهزاً لإضافته مباشرة إلى الموقع.',
         },
         {
-          q: 'هل تُصدر منصّة سراج فتاوى شرعية خاصة؟',
-          a: 'لا، سراج منصّة تعليمية لشرح المبادئ الشرعية الأساسية من مصادرها، وليست دار إفتاء ولا تغني عن سؤال العلماء والمؤسسات الشرعية المختصة في النوازل والمسائل الفردية.',
-        },
-        {
-          q: 'لماذا تظهر بعض الدروس والأدوات بحالة «قريبًا» أو «في مرحلة التجربة»؟',
-          a: 'حرصاً على الأمانة العلمية، لا ننشر أيّ درس أو أداة حسابية بصفتها معتمدة نهائياً إلا بعد استكمال إعدادها من المصادر ومراجعتها علمياً، ولا نملأ الموقع بمحتوى غير مراجع.',
+          q: 'أيّ مذهب فقهي ورواية قرآنية تعتمدها المدرسة في دروسها؟',
+          a: 'تعتمد المدرسة رواية قالون عن نافع المدني في تعليم القرآن الكريم وترتيله، والمذهب المالكي في أبواب الفقه والعبادات (الطهارة، الوضوء، الصلاة، الصيام، الزكاة، الحج).',
         },
       ].map((faq) => (
         <details class="card-surface p-5 bg-white group">

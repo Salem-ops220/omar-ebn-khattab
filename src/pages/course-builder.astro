@@ -1,0 +1,43 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminDashboardClient from '@/components/tools/AdminDashboardClient';
+---
+
+<BaseLayout
+  title="لوحة إدارة الدروس والدورات | مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة"
+  description="لوحة الإدارة الخاصة بمعلمي وإدارة مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة لإضافة وتعديل ونشر الدروس والفيديوهات والاختبارات."
+>
+  <section class="bg-siraj-emerald text-white py-10 sm:py-14 border-b border-siraj-gold/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      <nav class="text-xs text-siraj-sage flex items-center gap-2" aria-label="مسار الصفحة">
+        <a href="/" class="hover:text-siraj-gold">الرئيسية</a>
+        <span>/</span>
+        <span class="text-siraj-gold font-bold">لوحة إدارة الدروس والدورات</span>
+      </nav>
+
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="space-y-2">
+          <span class="inline-block px-3.5 py-1 rounded-full bg-white/15 text-siraj-gold text-xs font-bold">
+            لوحة الإدارة التحريرية • مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-white">
+            إدارة الدروس والدورات والمحتوى العلمي
+          </h1>
+          <p class="text-sm sm:text-base text-siraj-sage max-w-3xl leading-relaxed">
+            من هنا يمكنك عرض جميع دروس الموقع، إضافة درس جديد، تعديل أيّ درس حالي، رفع ملفات الفيديو والصوت مباشرة من جهازك، والتحكّم في حالة النشر والاعتماد بضغطة واحدة.
+          </p>
+        </div>
+
+        <img
+          src="/brand/omar-school-logo.jpg"
+          alt="شعار مدرسة عمر بن الخطاب ببسكرة"
+          class="w-28 h-24 rounded-2xl object-cover border-2 border-siraj-gold bg-white shadow-gold shrink-0"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="py-10 sm:py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <AdminDashboardClient client:load />
+  </section>
+</BaseLayout>

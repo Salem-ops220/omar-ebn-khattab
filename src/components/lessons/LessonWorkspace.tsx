@@ -470,7 +470,7 @@ export default function LessonWorkspace({
                 </video>
               </div>
               <p className="text-xs text-siraj-muted">
-                مشغّل الفيديو التعليمي المباشر — منصّة سراج
+                مشغّل الفيديو التعليمي المباشر — مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة
               </p>
             </div>
           ) : (
@@ -482,7 +482,7 @@ export default function LessonWorkspace({
                 {videoInfo.fallbackMessageAr}
               </h3>
               <p className="text-sm sm:text-base text-siraj-muted leading-relaxed">
-                نلتزم في منصّة سراج بعدم تضمين أي مقطع مرئي قبل استكمال إنتاجه ومراجعته العلمية الشرعية بدقّة. يمكنك دراسة الشرح النصّي الكامل والملخّص البصري التفاعلي واختبار الفهم الآن.
+                نلتزم في مدرسة عمر بن الخطاب ببسكرة بعدم تضمين أي مقطع مرئي قبل استكمال إنتاجه ومراجعته العلمية الشرعية بدقّة. يمكنك دراسة الشرح النصّي الكامل والملخّص البصري التفاعلي واختبار الفهم الآن.
               </p>
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -603,7 +603,7 @@ export default function LessonWorkspace({
 
           <div className="p-4 rounded-xl bg-siraj-sage/40 border border-siraj-sage text-xs text-siraj-text leading-relaxed">
             <strong>ملاحظة منهجية: </strong>
-            لا تعتمد منصّة سراج على النصوص المولّدة آلياً كمصدر للأحكام الشرعية، بل يُشترط ربط كل درس بمتون ومصادر علمية معروفة ومراجعة بشرية متخصصة قبل النشر الرسمي.
+            لا تعتمد مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة على النصوص المولّدة آلياً كمصدر للأحكام الشرعية، بل يُشترط ربط كل درس بمتون ومصادر علمية معروفة ومراجعة بشرية متخصصة قبل النشر الرسمي.
           </div>
         </div>
       )}

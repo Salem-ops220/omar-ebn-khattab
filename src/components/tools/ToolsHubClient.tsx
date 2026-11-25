@@ -174,7 +174,7 @@ export default function ToolsHubClient({
             </p>
             <div className="p-3 rounded-xl bg-white border border-siraj-sage text-xs text-siraj-text leading-relaxed">
               <strong>سبب حالة «قريبًا»: </strong>
-              تلتزم سراج بعدم توليد الآيات القرآنية عبر نماذج الذكاء الاصطناعي مطلقاً؛ ستُفعّل هذه الأداة فور ربط قاعدة بيانات نصّ قرآني مرخّصة ومحقّقة برسم المصحف الشريف.
+              تلتزم مدرسة عمر بن الخطاب ببسكرة بعدم توليد الآيات القرآنية عبر نماذج الذكاء الاصطناعي مطلقاً؛ ستُفعّل هذه الأداة فور ربط قاعدة بيانات نصّ قرآني مرخّصة ومحقّقة برسم المصحف الشريف.
             </div>
           </div>
           <div className="pt-4 mt-4 border-t border-siraj-sage">
@@ -207,7 +207,7 @@ export default function ToolsHubClient({
             </p>
             <div className="p-3.5 rounded-xl bg-white border border-siraj-sage text-xs text-siraj-text leading-relaxed">
               <strong>الالتزام الشرعي والمنهجي: </strong>
-              يمتنع مشروع سراج عن نشر معادلات حساب زكاة آلية قبل إتمام المراجعة العلمية الدقيقة لجميع الحالات الفقهية المالكية (أحكام الديون، عروض التجارة، الحليّ، وتقدير النصاب المحلي) من قِبل مختصين مؤهلين.
+              تمتنع مدرسة عمر بن الخطاب ببسكرة عن نشر معادلات حساب زكاة آلية قبل إتمام المراجعة العلمية الدقيقة لجميع الحالات الفقهية المالكية (أحكام الديون، عروض التجارة، الحليّ، وتقدير النصاب المحلي) من قِبل مختصين مؤهلين.
             </div>
           </div>
           <div className="pt-4 mt-4 border-t border-siraj-sage">

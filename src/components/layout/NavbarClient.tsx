@@ -7,9 +7,13 @@ import {
   CheckCircle2,
   ArrowLeft,
   Clock,
+  PlusCircle,
+  User,
+  ShieldCheck,
 } from 'lucide-react';
 import { searchEducationalItems, type SearchableItem } from '@/lib/search';
 import { loadProgress } from '@/lib/progress';
+import { getCurrentUserProfile, type AuthUserProfile } from '@/lib/supabase';
 
 interface NavbarClientProps {
   currentPath: string;
@@ -22,18 +26,26 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [completedCount, setCompletedCount] = useState(0);
+  const [authUser, setAuthUser] = useState<AuthUserProfile | null>(null);
 
   useEffect(() => {
     const updateCounts = () => {
       const progress = loadProgress();
       setCompletedCount(progress.completedLessons.length);
     };
+    const updateAuth = async () => {
+      const profile = await getCurrentUserProfile();
+      setAuthUser(profile);
+    };
     updateCounts();
+    updateAuth();
     window.addEventListener('siraj:progress-updated', updateCounts);
     window.addEventListener('storage', updateCounts);
+    window.addEventListener('omar:auth-updated', updateAuth);
     return () => {
       window.removeEventListener('siraj:progress-updated', updateCounts);
       window.removeEventListener('storage', updateCounts);
+      window.removeEventListener('omar:auth-updated', updateAuth);
     };
   }, []);
 
@@ -56,13 +68,16 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
     return searchEducationalItems(searchableItems, query, categoryFilter);
   }, [searchableItems, query, categoryFilter]);
 
+  const canAccessAdmin = !authUser || authUser.role === 'admin' || authUser.role === 'teacher';
+
   const navLinks = [
     { href: '/', label: 'الرئيسية' },
-    { href: '/courses', label: 'المسارات التعليمية' },
+    { href: '/courses', label: 'المسارات والدروس' },
     { href: '/learn/maliki-wudu-obligations', label: 'الدرس الأوّل' },
     { href: '/tools', label: 'أدوات التعلّم' },
     { href: '/dashboard', label: 'لوحة التقدّم' },
-    { href: '/about', label: 'عن سراج' },
+    ...(canAccessAdmin ? [{ href: '/admin', label: 'لوحة الإدارة' }] : []),
+    { href: '/about', label: 'عن المدرسة' },
   ];
 
   const isActive = (href: string) => {
@@ -70,47 +85,56 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
     return currentPath.startsWith(href);
   };
 
+  const roleBadgeLabel =
+    authUser?.role === 'admin'
+      ? 'مدير المدرسة'
+      : authUser?.role === 'teacher'
+      ? 'معلّم'
+      : authUser?.role === 'student'
+      ? 'طالب'
+      : null;
+
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-siraj-cream/95 backdrop-blur-md border-b border-siraj-sage">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          {/* Brand Logo */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+          {/* Brand Logo: مدرسة عمر بن الخطاب ببسكرة */}
           <a
             href="/"
             className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-siraj-gold rounded-xl p-1"
-            aria-label="سراج - الصفحة الرئيسية"
+            aria-label="مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة"
           >
             <img
-              src="/brand/siraj-logo.jpg"
-              alt="شعار منصة سراج"
-              className="w-12 h-12 rounded-xl object-cover border border-siraj-gold/30 shadow-sm group-hover:scale-105 transition-transform"
-              width={48}
+              src="/brand/omar-school-logo.jpg"
+              alt="شعار مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة"
+              className="w-14 h-12 rounded-xl object-cover border-2 border-siraj-gold shadow-sm group-hover:scale-105 transition-transform bg-white"
+              width={56}
               height={48}
             />
             <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl font-extrabold tracking-tight text-siraj-emerald">
-                  سِراج
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-base sm:text-lg font-extrabold tracking-tight text-siraj-emerald leading-tight">
+                  مدرسة عمر بن الخطاب
                 </span>
-                <span className="text-xs font-semibold tracking-widest text-siraj-gold uppercase">
-                  SIRAJ
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-siraj-gold-light text-siraj-emerald-dark border border-siraj-gold/40">
+                  بسكرة
                 </span>
               </div>
-              <span className="text-xs text-siraj-muted hidden sm:inline">
-                علمٌ ينفع، وأثرٌ يبقى
+              <span className="text-[11px] text-siraj-muted hidden sm:inline">
+                لتعليم القرآن الكريم وترتيله والعلوم الشرعية
               </span>
             </div>
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1" aria-label="التنقل الرئيسي">
+          <nav className="hidden xl:flex items-center gap-1" aria-label="التنقل الرئيسي">
             {navLinks.map((link) => {
               const active = isActive(link.href);
               return (
                 <a
                   key={link.href}
                   href={link.href}
-                  className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                  className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
                     active
                       ? 'bg-siraj-emerald text-white shadow-sm'
                       : 'text-siraj-text hover:bg-siraj-sage/70 hover:text-siraj-emerald'
@@ -122,17 +146,17 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
             })}
           </nav>
 
-          {/* Actions: Search + Progress Pill + Start CTA */}
-          <div className="flex items-center gap-2.5">
+          {/* Actions: Search + Progress Pill + Auth/Role Button */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-siraj-sage text-siraj-text hover:border-siraj-emerald hover:text-siraj-emerald text-sm font-medium transition-all shadow-sm"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-siraj-sage text-siraj-text hover:border-siraj-emerald hover:text-siraj-emerald text-sm font-medium transition-all shadow-sm"
               aria-label="ابحث في الدروس والمسارات"
             >
               <Search className="w-4 h-4 text-siraj-emerald" />
-              <span className="hidden sm:inline">ابحث في الدروس...</span>
-              <kbd className="hidden md:inline-block text-[11px] bg-siraj-cream px-1.5 py-0.5 rounded border border-siraj-sage text-siraj-muted">
+              <span className="hidden md:inline">ابحث...</span>
+              <kbd className="hidden lg:inline-block text-[11px] bg-siraj-cream px-1.5 py-0.5 rounded border border-siraj-sage text-siraj-muted">
                 Ctrl+K
               </kbd>
             </button>
@@ -146,19 +170,41 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
               <span>{completedCount} مكتمل</span>
             </a>
 
-            <a
-              href="/learn/maliki-wudu-obligations"
-              className="hidden md:inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-siraj-emerald text-white hover:bg-siraj-emerald-light text-sm font-semibold shadow-sm transition-all"
-            >
-              <span>ابدأ التعلّم</span>
-              <ArrowLeft className="w-4 h-4" />
-            </a>
+            {authUser ? (
+              <a
+                href="/login"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-siraj-emerald text-white hover:bg-siraj-emerald-light text-xs font-bold transition-all"
+                title={`حسابك: ${authUser.fullName}`}
+              >
+                <ShieldCheck className="w-4 h-4 text-siraj-gold" />
+                <span>{roleBadgeLabel}</span>
+              </a>
+            ) : (
+              <a
+                href="/login"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-siraj-emerald/30 text-siraj-emerald hover:bg-siraj-sage/50 text-xs font-extrabold transition-all"
+              >
+                <User className="w-4 h-4" />
+                <span>دخول</span>
+              </a>
+            )}
+
+            {canAccessAdmin && (
+              <a
+                href="/admin"
+                className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-siraj-gold-light border border-siraj-gold/50 text-siraj-emerald-dark hover:bg-siraj-gold hover:text-white text-xs font-extrabold transition-all"
+                title="لوحة إدارة الدروس والدورات للمدرسة"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>لوحة الإدارة</span>
+              </a>
+            )}
 
             {/* Mobile Hamburger Button */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2.5 rounded-xl bg-white border border-siraj-sage text-siraj-emerald hover:bg-siraj-sage/50 focus:outline-none focus:ring-2 focus:ring-siraj-gold"
+              className="xl:hidden p-2.5 rounded-xl bg-white border border-siraj-sage text-siraj-emerald hover:bg-siraj-sage/50 focus:outline-none focus:ring-2 focus:ring-siraj-gold"
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
             >
@@ -169,7 +215,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-siraj-sage bg-white px-4 pt-3 pb-6 shadow-lg">
+          <div className="xl:hidden border-t border-siraj-sage bg-white px-4 pt-3 pb-6 shadow-lg">
             <nav className="flex flex-col space-y-1.5" aria-label="قائمة الجوال">
               {navLinks.map((link) => {
                 const active = isActive(link.href);
@@ -190,23 +236,14 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
                 );
               })}
               <a
-                href="/editorial-policy"
+                href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-4 py-3 rounded-xl text-base font-semibold text-siraj-muted hover:bg-siraj-sage/50 flex items-center justify-between"
+                className="px-4 py-3 rounded-xl text-base font-semibold text-siraj-emerald hover:bg-siraj-sage/50 flex items-center justify-between"
               >
-                <span>السياسة العلمية والتحريرية</span>
+                <span>تسجيل الدخول والصلاحيات</span>
                 <ArrowLeft className="w-4 h-4 opacity-70" />
               </a>
             </nav>
-            <div className="mt-4 pt-4 border-t border-siraj-sage flex items-center justify-between gap-3">
-              <a
-                href="/learn/maliki-wudu-obligations"
-                className="btn-primary w-full text-sm py-3"
-              >
-                <span>ابدأ التعلّم الآن</span>
-                <ArrowLeft className="w-4 h-4" />
-              </a>
-            </div>
           </div>
         )}
       </header>
@@ -217,7 +254,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
           className="fixed inset-0 z-50 flex items-start justify-center bg-siraj-emerald-dark/60 backdrop-blur-sm p-4 pt-16 sm:pt-24"
           role="dialog"
           aria-modal="true"
-          aria-label="البحث في دروس سراج"
+          aria-label="البحث في دروس مدرسة عمر بن الخطاب ببسكرة"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSearchOpen(false);
           }}
@@ -257,7 +294,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
               {[
                 { slug: 'all', label: 'الكل' },
                 { slug: 'maliki-fiqh', label: 'الفقه المالكي' },
-                { slug: 'quran-tafsir', label: 'القرآن وتفسيره' },
+                { slug: 'quran-tafsir', label: 'القرآن وترتيله' },
                 { slug: 'seerah', label: 'السيرة النبوية' },
                 { slug: 'akhlaq-tazkiyah', label: 'الأخلاق والتزكية' },
               ].map((cat) => (
@@ -291,9 +328,10 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
               ) : (
                 filteredResults.map((item) => {
                   const isAvailable = item.status === 'available' || item.status === 'preview';
-                  const targetHref = isAvailable && item.slug
-                    ? `/learn/${item.slug}`
-                    : `/courses/${item.categorySlug}`;
+                  const targetHref =
+                    isAvailable && item.slug
+                      ? `/learn/${item.slug}`
+                      : `/courses/${item.categorySlug}`;
 
                   return (
                     <a

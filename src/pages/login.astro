@@ -1,0 +1,30 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AuthClient from '@/components/auth/AuthClient';
+---
+
+<BaseLayout
+  title="تسجيل الدخول والصلاحيات | مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة"
+  description="تسجيل الدخول وإدارة الحسابات والصلاحيات (مدير المدرسة، معلّم، طالب) في مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة."
+>
+  <section class="bg-siraj-emerald text-white py-10 sm:py-14 border-b border-siraj-gold/30">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+      <nav class="text-xs text-siraj-sage flex items-center gap-2" aria-label="مسار الصفحة">
+        <a href="/" class="hover:text-siraj-gold">الرئيسية</a>
+        <span>/</span>
+        <span class="text-siraj-gold font-bold">تسجيل الدخول والصلاحيات</span>
+      </nav>
+
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-white">
+        بوّابة الدخول والصلاحيات — مدرسة عمر بن الخطاب ببسكرة
+      </h1>
+      <p class="text-sm sm:text-base text-siraj-sage max-w-2xl leading-relaxed">
+        نظام دخول مجاني متعدد الصلاحيات (مدير المدرسة، معلّم الحلقة، طالب علم) مدعوم بقاعدة بيانات Supabase.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-10 sm:py-14 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <AuthClient client:load />
+  </section>
+</BaseLayout>
