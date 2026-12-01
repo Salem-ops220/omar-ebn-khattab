@@ -1,8 +1,10 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { getAllCourses, getCourseLessonsSeparated } from '@/lib/courses';
+import CoursesSearchClient from '@/components/tools/CoursesSearchClient';
+import { getAllCourses, getCourseLessonsSeparated, getSearchableCatalogItems } from '@/lib/courses';
 
 const courses = getAllCourses();
+const searchableItems = getSearchableCatalogItems();
 ---
 
 <BaseLayout
@@ -28,7 +30,10 @@ const courses = getAllCourses();
   </section>
 
   <!-- Courses List -->
-  <section class="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+  <section class="py-10 sm:py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <!-- Dedicated Arabic Lesson Search Bar -->
+    <CoursesSearchClient client:load items={searchableItems} />
+
     {courses.map((course) => {
       const { availableLessons, plannedLessons } = getCourseLessonsSeparated(course);
 

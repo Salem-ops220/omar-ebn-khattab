@@ -4,7 +4,6 @@ import {
   Menu,
   X,
   BookOpen,
-  CheckCircle2,
   ArrowLeft,
   Clock,
   PlusCircle,
@@ -68,15 +67,13 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
     return searchEducationalItems(searchableItems, query, categoryFilter);
   }, [searchableItems, query, categoryFilter]);
 
-  const canAccessAdmin = !authUser || authUser.role === 'admin' || authUser.role === 'teacher';
+  const canAccessAdmin = authUser?.role === 'admin' || authUser?.role === 'teacher';
 
   const navLinks = [
     { href: '/', label: 'الرئيسية' },
-    { href: '/courses', label: 'المسارات والدروس' },
-    { href: '/learn/maliki-wudu-obligations', label: 'الدرس الأوّل' },
+    { href: '/courses', label: 'المسارات' },
     { href: '/tools', label: 'أدوات التعلّم' },
-    { href: '/dashboard', label: 'لوحة التقدّم' },
-    ...(canAccessAdmin ? [{ href: '/admin', label: 'لوحة الإدارة' }] : []),
+    ...(authUser ? [{ href: '/dashboard', label: 'تقدّمي' }] : []),
     { href: '/about', label: 'عن المدرسة' },
   ];
 
@@ -97,105 +94,116 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-siraj-cream/95 backdrop-blur-md border-b border-siraj-sage">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           {/* Brand Logo: مدرسة عمر بن الخطاب ببسكرة */}
           <a
             href="/"
-            className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-siraj-gold rounded-xl p-1"
+            className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus:ring-2 focus:ring-siraj-gold rounded-xl py-1"
             aria-label="مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة"
           >
             <img
               src="/brand/omar-school-logo.jpg"
               alt="شعار مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة"
-              className="w-14 h-12 rounded-xl object-cover border-2 border-siraj-gold shadow-sm group-hover:scale-105 transition-transform bg-white"
-              width={56}
-              height={48}
+              className="w-12 h-11 rounded-xl object-cover border-2 border-siraj-gold shadow-sm group-hover:scale-105 transition-transform bg-white shrink-0"
+              width={48}
+              height={44}
             />
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-base sm:text-lg font-extrabold tracking-tight text-siraj-emerald leading-tight">
+            <div className="flex flex-col justify-center">
+              <div className="flex items-center gap-1.5">
+                <span className="text-base font-extrabold tracking-tight text-siraj-emerald whitespace-nowrap leading-snug">
                   مدرسة عمر بن الخطاب
                 </span>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-siraj-gold-light text-siraj-emerald-dark border border-siraj-gold/40">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-siraj-gold-light text-siraj-emerald-dark border border-siraj-gold/40 whitespace-nowrap">
                   بسكرة
                 </span>
               </div>
-              <span className="text-[11px] text-siraj-muted hidden sm:inline">
-                لتعليم القرآن الكريم وترتيله والعلوم الشرعية
+              <span className="text-[11px] text-siraj-muted hidden sm:block whitespace-nowrap leading-tight mt-0.5">
+                لتعليم القرآن الكريم وترتيله
               </span>
             </div>
           </a>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-1" aria-label="التنقل الرئيسي">
+          {/* Desktop Navigation — Single-line, clean, never wraps */}
+          <nav className="hidden lg:flex items-center gap-1" aria-label="التنقل الرئيسي">
             {navLinks.map((link) => {
               const active = isActive(link.href);
               return (
                 <a
                   key={link.href}
                   href={link.href}
-                  className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                  className={`px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
                     active
                       ? 'bg-siraj-emerald text-white shadow-sm'
                       : 'text-siraj-text hover:bg-siraj-sage/70 hover:text-siraj-emerald'
                   }`}
                 >
-                  {link.label}
+                  <span>{link.label}</span>
+                  {link.href === '/dashboard' && completedCount > 0 && (
+                    <span
+                      className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
+                        active
+                          ? 'bg-siraj-gold text-siraj-emerald-dark'
+                          : 'bg-siraj-sage text-siraj-emerald'
+                      }`}
+                    >
+                      {completedCount}
+                    </span>
+                  )}
                 </a>
               );
             })}
           </nav>
 
-          {/* Actions: Search + Progress Pill + Auth/Role Button */}
-          <div className="flex items-center gap-2">
+          {/* Actions: Minimal Search Icon + Auth/Role + Admin CTA */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-siraj-sage text-siraj-text hover:border-siraj-emerald hover:text-siraj-emerald text-sm font-medium transition-all shadow-sm"
+              className="w-9 h-9 rounded-full inline-flex items-center justify-center bg-white border border-siraj-sage text-siraj-emerald hover:border-siraj-emerald hover:bg-siraj-sage/40 transition-all shadow-sm"
               aria-label="ابحث في الدروس والمسارات"
+              title="ابحث في الدروس (Ctrl+K)"
             >
-              <Search className="w-4 h-4 text-siraj-emerald" />
-              <span className="hidden md:inline">ابحث...</span>
-              <kbd className="hidden lg:inline-block text-[11px] bg-siraj-cream px-1.5 py-0.5 rounded border border-siraj-sage text-siraj-muted">
-                Ctrl+K
-              </kbd>
+              <Search className="w-4 h-4 shrink-0" />
             </button>
-
-            <a
-              href="/dashboard"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-siraj-sage/70 hover:bg-siraj-sage text-siraj-emerald text-xs font-bold transition-colors"
-              title="الدروس المكتملة محفوظة محلياً"
-            >
-              <CheckCircle2 className="w-4 h-4 text-siraj-gold-dark" />
-              <span>{completedCount} مكتمل</span>
-            </a>
 
             {authUser ? (
               <a
                 href="/login"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-siraj-emerald text-white hover:bg-siraj-emerald-light text-xs font-bold transition-all"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-siraj-emerald text-white hover:bg-siraj-emerald-light text-xs font-bold whitespace-nowrap transition-all"
                 title={`حسابك: ${authUser.fullName}`}
               >
-                <ShieldCheck className="w-4 h-4 text-siraj-gold" />
+                <ShieldCheck className="w-4 h-4 text-siraj-gold shrink-0" />
                 <span>{roleBadgeLabel}</span>
               </a>
             ) : (
-              <a
-                href="/login"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-siraj-emerald/30 text-siraj-emerald hover:bg-siraj-sage/50 text-xs font-extrabold transition-all"
-              >
-                <User className="w-4 h-4" />
-                <span>دخول</span>
-              </a>
+              <div className="flex items-center gap-2">
+                <a
+                  href="/login"
+                  className="hidden sm:inline-flex items-center px-3 py-2 text-sm font-bold text-siraj-emerald hover:text-siraj-gold-dark whitespace-nowrap transition-colors"
+                >
+                  تسجيل الدخول
+                </a>
+                <a
+                  href="/login?tab=signup"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-siraj-emerald text-white hover:bg-siraj-emerald-light text-xs sm:text-sm font-bold whitespace-nowrap shadow-sm transition-all"
+                >
+                  <User className="w-4 h-4 shrink-0 sm:hidden" />
+                  <span>إنشاء حساب</span>
+                </a>
+              </div>
             )}
 
             {canAccessAdmin && (
               <a
                 href="/admin"
-                className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-siraj-gold-light border border-siraj-gold/50 text-siraj-emerald-dark hover:bg-siraj-gold hover:text-white text-xs font-extrabold transition-all"
+                className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-extrabold whitespace-nowrap transition-all ${
+                  isActive('/admin')
+                    ? 'bg-siraj-gold border-siraj-gold text-siraj-emerald-dark shadow-sm'
+                    : 'bg-siraj-gold-light border-siraj-gold/50 text-siraj-emerald-dark hover:bg-siraj-gold hover:text-white'
+                }`}
                 title="لوحة إدارة الدروس والدورات للمدرسة"
               >
-                <PlusCircle className="w-4 h-4" />
+                <PlusCircle className="w-4 h-4 shrink-0" />
                 <span>لوحة الإدارة</span>
               </a>
             )}
@@ -204,7 +212,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="xl:hidden p-2.5 rounded-xl bg-white border border-siraj-sage text-siraj-emerald hover:bg-siraj-sage/50 focus:outline-none focus:ring-2 focus:ring-siraj-gold"
+              className="lg:hidden p-2 rounded-xl bg-white border border-siraj-sage text-siraj-emerald hover:bg-siraj-sage/50 focus:outline-none focus:ring-2 focus:ring-siraj-gold"
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
             >
@@ -215,7 +223,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="xl:hidden border-t border-siraj-sage bg-white px-4 pt-3 pb-6 shadow-lg">
+          <div className="lg:hidden border-t border-siraj-sage bg-white px-4 pt-3 pb-6 shadow-lg">
             <nav className="flex flex-col space-y-1.5" aria-label="قائمة الجوال">
               {navLinks.map((link) => {
                 const active = isActive(link.href);
@@ -235,6 +243,16 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
                   </a>
                 );
               })}
+              {canAccessAdmin && (
+                <a
+                  href="/admin"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-4 py-3 rounded-xl text-base font-bold bg-siraj-gold-light text-siraj-emerald-dark flex items-center justify-between"
+                >
+                  <span>لوحة الإدارة</span>
+                  <ArrowLeft className="w-4 h-4 opacity-70" />
+                </a>
+              )}
               <a
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}

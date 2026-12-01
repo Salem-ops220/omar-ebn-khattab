@@ -15,6 +15,13 @@ const SUPABASE_CONFIG_STORAGE_KEY = 'omar_school_supabase_config_v1';
 const SUPABASE_SESSION_STORAGE_KEY = 'omar_school_supabase_session_v1';
 const LOCAL_DEMO_AUTH_KEY = 'omar_school_demo_auth_v1';
 
+function normalizeSupabaseUrl(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\/rest\/v1\/?$/i, '')
+    .replace(/\/+$/, '');
+}
+
 export function getSupabaseCredentials(): {
   url: string;
   anonKey: string;
@@ -39,7 +46,7 @@ export function getSupabaseCredentials(): {
     !envKey.includes('your-anon-public-key')
   ) {
     return {
-      url: envUrl.trim().replace(/\/+$/, ''),
+      url: normalizeSupabaseUrl(envUrl),
       anonKey: envKey.trim(),
       isConfigured: true,
     };
@@ -52,7 +59,7 @@ export function getSupabaseCredentials(): {
         const parsed = JSON.parse(saved);
         if (parsed.url && parsed.anonKey) {
           return {
-            url: String(parsed.url).trim().replace(/\/+$/, ''),
+            url: normalizeSupabaseUrl(String(parsed.url)),
             anonKey: String(parsed.anonKey).trim(),
             isConfigured: true,
           };
@@ -70,7 +77,7 @@ export function saveSupabaseCredentialsToBrowser(url: string, anonKey: string): 
   if (typeof window === 'undefined' || !window.localStorage) return;
   window.localStorage.setItem(
     SUPABASE_CONFIG_STORAGE_KEY,
-    JSON.stringify({ url: url.trim().replace(/\/+$/, ''), anonKey: anonKey.trim() })
+    JSON.stringify({ url: normalizeSupabaseUrl(url), anonKey: anonKey.trim() })
   );
   window.dispatchEvent(new CustomEvent('omar:auth-updated'));
 }
@@ -317,7 +324,7 @@ export function getRoleLabelAr(role: UserRole): string {
 }
 
 // ============================================================================
-// SUPABASE CLOUD SYNC FOR LESSONS & USER PROFILES
+// SUPABASE CLOUD CRUD FOR LESSONS, STORAGE & PROFILES (Works on Vercel!)
 // ============================================================================
 
 export interface SupabaseLessonRow {
@@ -353,6 +360,106 @@ export interface SupabaseLessonRow {
   is_preview_demo: boolean;
 }
 
+export function mapSupabaseRowToLesson(row: SupabaseLessonRow): Lesson & { bodyMarkdown: string } {
+  return {
+    id: row.id,
+    slug: row.id,
+    titleAr: row.title_ar,
+    category: row.category,
+    categorySlug: row.category_slug,
+    module: row.module,
+    madhhab: row.madhhab || undefined,
+    difficulty: row.difficulty || 'مبتدئ',
+    description: row.description,
+    durationMinutes: row.duration_minutes || 5,
+    objectives: Array.isArray(row.objectives) ? row.objectives : [],
+    keywords: Array.isArray(row.keywords) ? row.keywords : [],
+    reviewStatus: row.review_status || 'draft',
+    reviewNotice: row.review_notice || undefined,
+    reviewerName: row.reviewer_name || undefined,
+    reviewedAt: row.reviewed_at || undefined,
+    published: Boolean(row.published),
+    isPreviewDemo: Boolean(row.is_preview_demo),
+    tunisianExplanation: row.tunisian_explanation || undefined,
+    keyConcepts: row.key_concepts || undefined,
+    obligationsSummary: row.obligations_summary || undefined,
+    sources: Array.isArray(row.sources) ? row.sources : [],
+    quiz: Array.isArray(row.quiz) ? row.quiz : [],
+    videoId: row.video_id || undefined,
+    videoUrl: row.video_url || undefined,
+    audioUrl: row.audio_url || undefined,
+    bodyMarkdown: row.content_markdown || '',
+  };
+}
+
+function buildSupabaseHeaders(
+  anonKey: string,
+  accessToken?: string,
+  extra?: Record<string, string>
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: anonKey,
+    ...(extra || {}),
+  };
+  // Only attach Authorization Bearer when we have a JWT (logged-in user token or legacy eyJ anon key).
+  // New Supabase publishable keys (sb_publishable_...) authenticate via the `apikey` header alone for anon requests.
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  } else if (anonKey.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${anonKey}`;
+  }
+  return headers;
+}
+
+export async function fetchLessonsFromSupabase(
+  categorySlug?: string
+): Promise<(Lesson & { bodyMarkdown: string })[]> {
+  const { url, anonKey, isConfigured } = getSupabaseCredentials();
+  if (!isConfigured) return [];
+
+  const session = getSavedSupabaseSession();
+  const filter = categorySlug
+    ? `&category_slug=eq.${encodeURIComponent(categorySlug)}`
+    : '';
+
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/lessons?select=*${filter}&order=created_at.desc`,
+      {
+        headers: buildSupabaseHeaders(anonKey, session?.accessToken),
+      }
+    );
+    if (!res.ok) return [];
+    const rows: SupabaseLessonRow[] = await res.json();
+    return rows.map(mapSupabaseRowToLesson);
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchLessonBySlugFromSupabase(
+  slug: string
+): Promise<(Lesson & { bodyMarkdown: string }) | null> {
+  const { url, anonKey, isConfigured } = getSupabaseCredentials();
+  if (!isConfigured || !slug) return null;
+
+  const session = getSavedSupabaseSession();
+
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/lessons?id=eq.${encodeURIComponent(slug)}&select=*&limit=1`,
+      {
+        headers: buildSupabaseHeaders(anonKey, session?.accessToken),
+      }
+    );
+    if (!res.ok) return null;
+    const rows: SupabaseLessonRow[] = await res.json();
+    return rows[0] ? mapSupabaseRowToLesson(rows[0]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function upsertLessonToSupabaseCloud(
   data: Record<string, unknown>,
   contentMarkdown: string
@@ -361,7 +468,6 @@ export async function upsertLessonToSupabaseCloud(
   if (!isConfigured) return { synced: false };
 
   const session = getSavedSupabaseSession();
-  const token = session?.accessToken || anonKey;
 
   const row: SupabaseLessonRow = {
     id: String(data.id),
@@ -394,12 +500,10 @@ export async function upsertLessonToSupabaseCloud(
   try {
     const res = await fetch(`${url}/rest/v1/lessons`, {
       method: 'POST',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${token}`,
+      headers: buildSupabaseHeaders(anonKey, session?.accessToken, {
         'Content-Type': 'application/json',
         Prefer: 'resolution=merge-duplicates',
-      },
+      }),
       body: JSON.stringify(row),
     });
 
@@ -407,7 +511,9 @@ export async function upsertLessonToSupabaseCloud(
       const errBody = await res.json().catch(() => ({}));
       return {
         synced: false,
-        error: errBody.message || 'تعذّر الحفظ في جدول lessons على Supabase.',
+        error:
+          errBody.message ||
+          'تعذّر الحفظ في جدول lessons على Supabase. تأكد من تسجيل الدخول بصلاحية Admin أو Teacher.',
       };
     }
     return { synced: true };
@@ -416,6 +522,115 @@ export async function upsertLessonToSupabaseCloud(
       synced: false,
       error: err instanceof Error ? err.message : 'تعذّر الاتصال بـ Supabase.',
     };
+  }
+}
+
+export async function toggleLessonStatusInSupabase(
+  slug: string,
+  mode: 'approved' | 'preview' | 'draft',
+  reviewerName?: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { url, anonKey, isConfigured } = getSupabaseCredentials();
+  if (!isConfigured) return { ok: false, error: 'Supabase غير مربوط.' };
+
+  const session = getSavedSupabaseSession();
+
+  const patchPayload =
+    mode === 'approved'
+      ? {
+          review_status: 'approved',
+          published: true,
+          is_preview_demo: false,
+          reviewer_name: reviewerName || 'اللجنة العلمية بمدرسة عمر بن الخطاب ببسكرة',
+          reviewed_at: new Date().toISOString().slice(0, 10),
+        }
+      : mode === 'preview'
+      ? {
+          review_status: 'draft',
+          published: false,
+          is_preview_demo: true,
+          review_notice: 'هذا الدرس في مرحلة التجربة وينتظر المراجعة العلمية قبل النشر الرسمي.',
+        }
+      : {
+          review_status: 'draft',
+          published: false,
+          is_preview_demo: false,
+        };
+
+  try {
+    const res = await fetch(`${url}/rest/v1/lessons?id=eq.${encodeURIComponent(slug)}`, {
+      method: 'PATCH',
+      headers: buildSupabaseHeaders(anonKey, session?.accessToken, {
+        'Content-Type': 'application/json',
+      }),
+      body: JSON.stringify(patchPayload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      return { ok: false, error: err.message || 'لا تملك صلاحية تعديل حالة هذا الدرس.' };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'خطأ في الاتصال.' };
+  }
+}
+
+export async function deleteLessonFromSupabase(
+  slug: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { url, anonKey, isConfigured } = getSupabaseCredentials();
+  if (!isConfigured) return { ok: false, error: 'Supabase غير مربوط.' };
+
+  const session = getSavedSupabaseSession();
+
+  try {
+    const res = await fetch(`${url}/rest/v1/lessons?id=eq.${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+      headers: buildSupabaseHeaders(anonKey, session?.accessToken),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      return { ok: false, error: err.message || 'الحذف متاح لمدير المدرسة (Admin) فقط.' };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'خطأ في الاتصال.' };
+  }
+}
+
+export async function uploadMediaToSupabaseStorage(
+  file: File,
+  mediaType: 'video' | 'audio'
+): Promise<{ ok: boolean; url?: string; error?: string }> {
+  const { url, anonKey, isConfigured } = getSupabaseCredentials();
+  if (!isConfigured) return { ok: false, error: 'Supabase غير مربوط.' };
+
+  const session = getSavedSupabaseSession();
+
+  const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
+  const folder = mediaType === 'audio' ? 'audio' : 'videos';
+  const objectPath = `${folder}/${safeName}`;
+
+  try {
+    const res = await fetch(`${url}/storage/v1/object/school-media/${objectPath}`, {
+      method: 'POST',
+      headers: buildSupabaseHeaders(anonKey, session?.accessToken, {
+        'Content-Type': file.type || 'application/octet-stream',
+        'x-upsert': 'true',
+      }),
+      body: file,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      return {
+        ok: false,
+        error: err.message || 'تعذّر رفع الملف إلى Supabase Storage (تأكد من صلاحية Admin أو Teacher).',
+      };
+    }
+    const publicUrl = `${url}/storage/v1/object/public/school-media/${objectPath}`;
+    return { ok: true, url: publicUrl };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'خطأ أثناء رفع الملف.' };
   }
 }
 
@@ -447,15 +662,14 @@ export async function fetchAllProfilesFromSupabase(): Promise<
   }
 
   const session = getSavedSupabaseSession();
-  const token = session?.accessToken || anonKey;
 
   try {
-    const res = await fetch(`${url}/rest/v1/profiles?select=id,email,full_name,role&order=created_at.asc`, {
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    const res = await fetch(
+      `${url}/rest/v1/profiles?select=id,email,full_name,role&order=created_at.asc`,
+      {
+        headers: buildSupabaseHeaders(anonKey, session?.accessToken),
+      }
+    );
     if (!res.ok) return [];
     return await res.json();
   } catch {
@@ -471,16 +685,13 @@ export async function updateUserRoleInSupabase(
   if (!isConfigured) return true;
 
   const session = getSavedSupabaseSession();
-  const token = session?.accessToken || anonKey;
 
   try {
     const res = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
       method: 'PATCH',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${token}`,
+      headers: buildSupabaseHeaders(anonKey, session?.accessToken, {
         'Content-Type': 'application/json',
-      },
+      }),
       body: JSON.stringify({ role: newRole }),
     });
     return res.ok;

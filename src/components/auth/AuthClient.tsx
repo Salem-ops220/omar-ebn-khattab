@@ -53,6 +53,13 @@ export default function AuthClient() {
   };
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam === 'signup') {
+      setActiveTab('signup');
+    } else if (tabParam === 'supabase') {
+      setActiveTab('supabase-config');
+    }
     refreshState();
     window.addEventListener('omar:auth-updated', refreshState);
     return () => window.removeEventListener('omar:auth-updated', refreshState);

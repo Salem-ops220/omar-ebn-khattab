@@ -1,0 +1,11 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CloudLessonViewer from '@/components/lessons/CloudLessonViewer';
+---
+
+<BaseLayout
+  title="عرض الدرس | مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة"
+  description="درس تعليمي منشور مباشرة عبر قاعدة بيانات مدرسة عمر بن الخطاب ببسكرة."
+>
+  <CloudLessonViewer client:load />
+</BaseLayout>

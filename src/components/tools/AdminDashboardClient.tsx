@@ -26,11 +26,17 @@ import {
   Lock,
 } from 'lucide-react';
 import type { CourseCategory, LessonSource, QuizQuestion } from '@/types';
+import { COURSES_CATALOG } from '@/content/courses/catalog';
 import {
+  getSupabaseCredentials,
   getCurrentUserProfile,
   loginWithLocalDemoRole,
   getRoleLabelAr,
+  fetchLessonsFromSupabase,
   upsertLessonToSupabaseCloud,
+  toggleLessonStatusInSupabase,
+  deleteLessonFromSupabase,
+  uploadMediaToSupabaseStorage,
   fetchAllProfilesFromSupabase,
   updateUserRoleInSupabase,
   type AuthUserProfile,
@@ -86,7 +92,8 @@ export default function AdminDashboardClient() {
     { id: string; email: string; full_name: string; role: UserRole }[]
   >([]);
   const [lessons, setLessons] = useState<AdminLessonItem[]>([]);
-  const [catalog, setCatalog] = useState<CourseCategory[]>([]);
+  const [catalog, setCatalog] = useState<CourseCategory[]>(COURSES_CATALOG);
+  const [isSupabaseMode, setIsSupabaseMode] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [uploadingMedia, setUploadingMedia] = useState<'video' | 'audio' | null>(null);
@@ -151,20 +158,60 @@ export default function AdminDashboardClient() {
   const fetchAdminData = async () => {
     setLoading(true);
     try {
+      const { isConfigured } = getSupabaseCredentials();
+      setIsSupabaseMode(isConfigured);
+
       const profile = await getCurrentUserProfile();
       setAuthUser(profile);
       const allProfiles = await fetchAllProfilesFromSupabase();
       setUsersList(allProfiles);
 
-      const res = await fetch('/api/admin/lessons');
-      if (!res.ok) throw new Error('تعذّر الاتصال بخادم الإدارة المحلي.');
-      const json = await res.json();
-      if (json.ok) {
-        setLessons(json.lessons || []);
-        setCatalog(json.catalog || []);
+      if (isConfigured) {
+        const cloudLessons = await fetchLessonsFromSupabase();
+        const mapped: AdminLessonItem[] = cloudLessons.map((l) => ({
+          filename: `${l.slug} (Supabase Cloud)`,
+          slug: l.slug,
+          data: {
+            id: l.id,
+            titleAr: l.titleAr,
+            category: l.category,
+            categorySlug: l.categorySlug,
+            module: l.module,
+            madhhab: l.madhhab,
+            difficulty: l.difficulty,
+            description: l.description,
+            durationMinutes: l.durationMinutes,
+            objectives: l.objectives,
+            keywords: l.keywords,
+            reviewStatus: l.reviewStatus,
+            reviewNotice: l.reviewNotice,
+            reviewerName: l.reviewerName,
+            reviewedAt: l.reviewedAt,
+            published: l.published,
+            isPreviewDemo: l.isPreviewDemo,
+            videoId: l.videoId,
+            videoUrl: l.videoUrl,
+            audioUrl: l.audioUrl,
+            tunisianExplanation: l.tunisianExplanation,
+            sources: l.sources,
+            quiz: l.quiz,
+          },
+          body: l.bodyMarkdown,
+        }));
+        setLessons(mapped);
+        setCatalog(COURSES_CATALOG);
+      } else {
+        const res = await fetch('/api/admin/lessons');
+        if (res.ok) {
+          const json = await res.json();
+          if (json.ok) {
+            setLessons(json.lessons || []);
+            setCatalog(json.catalog || COURSES_CATALOG);
+          }
+        }
       }
     } catch {
-      // Fallback if opened in static build preview
+      setCatalog(COURSES_CATALOG);
     } finally {
       setLoading(false);
     }
@@ -365,31 +412,54 @@ export default function AdminDashboardClient() {
         data.isPreviewDemo = true;
       }
 
-      const res = await fetch('/api/admin/lessons', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          originalSlug: editingOriginalSlug,
-          data,
-          content: lessonBody,
-        }),
-      });
+      if (isSupabaseMode) {
+        const cloudRes = await upsertLessonToSupabaseCloud(data, lessonBody);
+        if (!cloudRes.synced) {
+          throw new Error(cloudRes.error || 'تعذّر حفظ الدرس في قاعدة بيانات Supabase.');
+        }
 
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || 'تعذّر حفظ الدرس.');
+        // Optionally also mirror to local dev server if running locally
+        fetch('/api/admin/lessons', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            originalSlug: editingOriginalSlug,
+            data,
+            content: lessonBody,
+          }),
+        }).catch(() => {});
+
+        await fetchAdminData();
+        setEditingOriginalSlug(cleanId);
+        setSlug(cleanId);
+        setStatusBanner({
+          type: 'success',
+          text: `تم حفظ الدرس «${data.titleAr}» مباشرة في قاعدة بيانات Supabase! يمكنك معاينته على /learn/view?slug=${cleanId}`,
+        });
+      } else {
+        const res = await fetch('/api/admin/lessons', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            originalSlug: editingOriginalSlug,
+            data,
+            content: lessonBody,
+          }),
+        });
+
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || 'تعذّر حفظ الدرس.');
+        }
+
+        await fetchAdminData();
+        setEditingOriginalSlug(cleanId);
+        setSlug(cleanId);
+        setStatusBanner({
+          type: 'success',
+          text: `${json.message} — يمكنك معاينته الآن على الرابط /learn/${cleanId}`,
+        });
       }
-
-      // Also sync to Supabase Cloud if configured
-      await upsertLessonToSupabaseCloud(data, lessonBody);
-
-      await fetchAdminData();
-      setEditingOriginalSlug(cleanId);
-      setSlug(cleanId);
-      setStatusBanner({
-        type: 'success',
-        text: `${json.message} — يمكنك معاينته الآن على الرابط /learn/${cleanId}`,
-      });
     } catch (err) {
       setStatusBanner({
         type: 'error',
@@ -405,6 +475,19 @@ export default function AdminDashboardClient() {
     mode: 'approved' | 'preview' | 'draft'
   ) => {
     try {
+      if (isSupabaseMode) {
+        const result = await toggleLessonStatusInSupabase(targetSlug, mode, authUser?.fullName);
+        if (!result.ok) {
+          throw new Error(result.error || 'تعذّر تحديث حالة الدرس في Supabase.');
+        }
+        await fetchAdminData();
+        setStatusBanner({
+          type: 'success',
+          text: 'تم تحديث حالة نشر الدرس في قاعدة بيانات Supabase بنجاح.',
+        });
+        return;
+      }
+
       const res = await fetch('/api/admin/lessons/toggle-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -418,10 +501,10 @@ export default function AdminDashboardClient() {
           text: json.message,
         });
       }
-    } catch {
+    } catch (err) {
       setStatusBanner({
         type: 'error',
-        text: 'تعذّر تحديث حالة الدرس.',
+        text: err instanceof Error ? err.message : 'تعذّر تحديث حالة الدرس.',
       });
     }
   };
@@ -434,6 +517,16 @@ export default function AdminDashboardClient() {
     }
 
     try {
+      if (isSupabaseMode) {
+        const result = await deleteLessonFromSupabase(targetSlug);
+        if (!result.ok) {
+          throw new Error(result.error || 'تعذّر حذف الدرس من Supabase.');
+        }
+        await fetchAdminData();
+        setStatusBanner({ type: 'success', text: `تم حذف الدرس «${title}» من Supabase بنجاح.` });
+        return;
+      }
+
       const res = await fetch(`/api/admin/lessons?slug=${encodeURIComponent(targetSlug)}`, {
         method: 'DELETE',
       });
@@ -451,7 +544,7 @@ export default function AdminDashboardClient() {
     }
   };
 
-  const handleDirectMediaUpload = (
+  const handleDirectMediaUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     mediaType: 'video' | 'audio'
   ) => {
@@ -459,6 +552,33 @@ export default function AdminDashboardClient() {
     if (!file) return;
 
     setUploadingMedia(mediaType);
+    if (isSupabaseMode) {
+      try {
+        const result = await uploadMediaToSupabaseStorage(file, mediaType);
+        if (!result.ok || !result.url) {
+          throw new Error(result.error || 'فشل رفع الملف إلى Supabase Storage.');
+        }
+        if (mediaType === 'video') {
+          setVideoInput(result.url);
+        } else {
+          setAudioInput(result.url);
+        }
+        setStatusBanner({
+          type: 'success',
+          text: `تم رفع الملف إلى سحابة Supabase بنجاح!`,
+        });
+      } catch (err) {
+        setStatusBanner({
+          type: 'error',
+          text: err instanceof Error ? err.message : 'تعذّر رفع الملف.',
+        });
+      } finally {
+        setUploadingMedia(null);
+      }
+      e.target.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = async () => {
       try {
@@ -530,6 +650,28 @@ export default function AdminDashboardClient() {
         categoryTitle: course.titleAr,
       }))
   );
+
+  // Role-Based Guard: When Supabase is connected, require authenticated Admin or Teacher login
+  if (isSupabaseMode && !authUser && !loading) {
+    return (
+      <div className="card-surface p-8 sm:p-12 bg-white text-center max-w-2xl mx-auto space-y-5">
+        <div className="w-16 h-16 rounded-2xl bg-siraj-sage text-siraj-emerald flex items-center justify-center mx-auto">
+          <Lock className="w-8 h-8" />
+        </div>
+        <h2 className="text-2xl font-extrabold text-siraj-emerald">
+          يرجى تسجيل الدخول للوصول إلى لوحة إدارة المدرسة
+        </h2>
+        <p className="text-sm sm:text-base text-siraj-muted leading-relaxed">
+          الموقع متصل بقاعدة بيانات Supabase بنظام الصلاحيات المحمي. يُرجى تسجيل الدخول بحساب <strong>مدير المدرسة (Admin)</strong> أو <strong>معلّم (Teacher)</strong> لإدارة الدروس.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <a href="/login" className="btn-primary text-sm py-3 px-6">
+            الانتقال إلى صفحة تسجيل الدخول
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   // Role-Based Guard: Block students from accessing Admin Dashboard
   if (authUser?.role === 'student') {
@@ -886,7 +1028,7 @@ export default function AdminDashboardClient() {
 
                         {isPublic && (
                           <a
-                            href={`/learn/${item.slug}`}
+                            href={isSupabaseMode ? `/learn/view?slug=${item.slug}` : `/learn/${item.slug}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-siraj-sage text-siraj-text hover:border-siraj-emerald text-xs font-bold transition-colors"
@@ -1536,7 +1678,11 @@ export default function AdminDashboardClient() {
 
                 {editingOriginalSlug && publishMode !== 'draft' && (
                   <a
-                    href={`/learn/${editingOriginalSlug}`}
+                    href={
+                      isSupabaseMode
+                        ? `/learn/view?slug=${editingOriginalSlug}`
+                        : `/learn/${editingOriginalSlug}`
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-colors"
