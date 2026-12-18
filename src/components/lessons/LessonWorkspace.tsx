@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Maximize2, Minimize2, Plus, Minus,
   BookOpen,
   Video,
   Sparkles,
@@ -44,7 +45,59 @@ export default function LessonWorkspace({
   nextLesson,
   children,
 }: LessonWorkspaceProps) {
-  const [activeTab, setActiveTab] = useState<LessonTab>('lesson');
+  const [fontSize, setFontSize] = useState(19);
+  const [focused, setFocused] = useState(false);
+  const [outline, setOutline] = useState<{id:string; title:string}[]>([]);
+  const article = React.useRef<HTMLElement>(null);
+  const bar = React.useRef<HTMLDivElement>(null);
+  const [activeTab, changeTab] = useState<LessonTab>('lesson');
+  const setActiveTab = (tab: LessonTab) => {
+    if (window.location.hash) {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
+    changeTab(tab);
+    setFocused(false);
+    requestAnimationFrame(() => {
+      bar.current?.scrollIntoView({block:'start', behavior:'instant'});
+      bar.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({preventScroll:true});
+    });
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'lesson' || !article.current) return;
+    const headings = article.current.querySelectorAll('h2,h3');
+    setOutline(Array.from(headings, (heading, index) => {
+      if (!heading.id) heading.id = 'reading-section-' + index;
+      return {id: heading.id, title: heading.textContent || ''};
+    }));
+  }, [activeTab, lesson.slug]);
+
+  const toggleReading = () => {
+    changeTab('lesson');
+    setFocused(!focused);
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + (focused ? '' : '#read'));
+    requestAnimationFrame(() => (focused ? bar.current : article.current)?.scrollIntoView({behavior:'instant'}));
+  };
+
+  useEffect(() => {
+    if (!focused) return;
+    const exit = (e: KeyboardEvent) => { if (e.key === 'Escape') toggleReading(); };
+    window.addEventListener('keydown', exit);
+    return () => window.removeEventListener('keydown', exit);
+  }, [focused]);
+
+  useEffect(() => {
+    const openShortcut = () => {
+      const hash = window.location.hash;
+      if (hash === '#summary') changeTab('summary');
+      if (hash === '#read') changeTab('lesson');
+      setFocused(hash === '#read');
+    };
+    openShortcut();
+    window.addEventListener('hashchange', openShortcut);
+    return () => window.removeEventListener('hashchange', openShortcut);
+  }, []);
+
   const [tunisianOpen, setTunisianOpen] = useState<boolean>(false);
   const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
@@ -108,14 +161,23 @@ export default function LessonWorkspace({
   ];
 
   return (
-    <div className="space-y-8">
+    <div className={focused ? 'study focus-reading' : 'study'}>
       {/* Action Bar & Segmented Controls */}
-      <div className="sticky top-20 z-30 bg-siraj-cream/95 backdrop-blur-md py-3 border-b border-siraj-sage">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div ref={bar} className="study-bar">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Segmented Control Tabs */}
           <div
             className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-siraj-sage shadow-sm overflow-x-auto"
             role="tablist"
+            onKeyDown={event => {
+              const offset = event.key === 'ArrowLeft' ? 1 : event.key === 'ArrowRight' ? -1 : 0;
+              if (!offset) return;
+              event.preventDefault();
+              const index = tabs.findIndex(t => t.id === activeTab);
+              const next = tabs[(index + offset + tabs.length) % tabs.length];
+              setActiveTab(next.id);
+              event.currentTarget.querySelectorAll('button')[(index + offset + tabs.length) % tabs.length]?.scrollIntoView({block:'nearest',inline:'nearest'});
+            }}
             aria-label="أقسام الدرس"
           >
             {tabs.map((tab) => {
@@ -126,6 +188,7 @@ export default function LessonWorkspace({
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  tabIndex={active ? 0 : -1}
                   data-testid={`tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${
@@ -180,6 +243,18 @@ export default function LessonWorkspace({
         </div>
       </div>
 
+      <div className="reading-tools">
+        <button type="button" className="focus-toggle" aria-pressed={focused} onClick={toggleReading}>
+          {focused ? <Minimize2/> : <Maximize2/>}
+          {focused ? 'العودة إلى الدرس' : 'قراءة مركّزة'}
+        </button>
+        {activeTab === 'lesson' && <div role="group" aria-label="حجم الخط">
+          <button aria-label="تصغير الخط" disabled={fontSize<=15} onClick={()=>setFontSize(fontSize-2)}><Minus/></button>
+          <output>{fontSize}</output>
+          <button aria-label="تكبير الخط" disabled={fontSize>=29} onClick={()=>setFontSize(fontSize+2)}><Plus/></button>
+        </div>}
+      </div>
+
       {/* TAB 1: الدرس (Lesson Text, Objectives, Tunisian Explanation, Key Concepts, Notes) */}
       {activeTab === 'lesson' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8" data-testid="panel-lesson">
@@ -222,7 +297,7 @@ export default function LessonWorkspace({
             ) : null}
 
             {/* MDX Rendered Lesson Content */}
-            <article className="card-surface p-6 sm:p-8 lg:p-10 bg-white lesson-prose">
+            <article ref={article} style={{fontSize}} className="card-surface p-6 sm:p-8 lg:p-10 bg-white lesson-prose">
               {children}
             </article>
 
@@ -307,7 +382,7 @@ export default function LessonWorkspace({
                   هل أتممت قراءة الشرح؟ ثبّت معلوماتك الآن
                 </h3>
                 <p className="text-sm text-siraj-sage mt-1">
-                  استعرض الملخّص البصري التفاعلي للفرائض السبعة أو انتقل مباشرةً إلى الاختبار القصير.
+                  راجع أهم الأفكار أو انتقل إلى الاختبار القصير.
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -336,14 +411,9 @@ export default function LessonWorkspace({
               <h3 className="text-base font-extrabold text-siraj-emerald mb-3 pb-2 border-b border-siraj-sage">
                 فهرس عناصر الدرس
               </h3>
-              <ol className="space-y-2 text-sm text-siraj-text list-decimal list-inside">
-                <li className="hover:text-siraj-emerald">مقدمة الدرس وأهمية متن الأخضري</li>
-                <li className="hover:text-siraj-emerald">الفرائض السبعة للوضوء في المذهب المالكي</li>
-                <li className="hover:text-siraj-emerald">التمييز بين الفرائض والسنن في الوضوء</li>
-                {lesson.tunisianExplanation && (
-                  <li className="hover:text-siraj-emerald">تبسيط «نفهموها بالتونسي»</li>
-                )}
-                <li className="hover:text-siraj-emerald">المفاهيم والمصطلحات الأساسية</li>
+              <ol className="reading-index">
+                {outline.map(({id,title}) => <li key={id}><a href={'#'+id}>{title}</a></li>)}
+                {!outline.length && <li><a href="#objectives-heading">أهداف الدرس</a></li>}
               </ol>
               <div className="mt-4 pt-3 border-t border-siraj-sage flex flex-col gap-2">
                 <button
@@ -351,7 +421,7 @@ export default function LessonWorkspace({
                   onClick={() => setActiveTab('summary')}
                   className="w-full text-right text-xs font-bold text-siraj-emerald hover:underline flex items-center justify-between"
                 >
-                  <span>فتح الملخّص البصري للفرائض السبعة</span>
+                  <span>فتح ملخّص الدرس</span>
                   <ArrowLeft className="w-3.5 h-3.5" />
                 </button>
                 <button
@@ -359,7 +429,7 @@ export default function LessonWorkspace({
                   onClick={() => setActiveTab('quiz')}
                   className="w-full text-right text-xs font-bold text-siraj-gold-dark hover:underline flex items-center justify-between"
                 >
-                  <span>الانتقال إلى اختبار الدرس (6 أسئلة)</span>
+                  <span>الانتقال إلى الاختبار ({lesson.quiz.length})</span>
                   <ArrowLeft className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -379,7 +449,7 @@ export default function LessonWorkspace({
                 )}
               </div>
               <p className="text-xs text-siraj-muted mb-3">
-                تُحفظ ملاحظاتك محلياً على متصفحك فقط ولا تُرسل إلى أي خادم.
+                تُحفظ الملاحظات على هذا المتصفّح، وقد تُزامَن مع سجلّ التقدّم المتاح للمعلّمين عند تسجيل الدخول.
               </p>
               <form onSubmit={handleSaveNote} className="space-y-3">
                 <textarea
@@ -394,7 +464,7 @@ export default function LessonWorkspace({
                   className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-siraj-sage hover:bg-siraj-emerald hover:text-white text-siraj-emerald font-bold text-xs py-2.5 px-4 transition-colors"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>حفظ الملاحظة محلياً</span>
+                  <span>حفظ الملاحظة</span>
                 </button>
               </form>
             </div>
@@ -403,10 +473,10 @@ export default function LessonWorkspace({
             <div className="card-surface p-5 bg-siraj-cream/60 border border-siraj-sage">
               <h3 className="text-sm font-extrabold text-siraj-emerald mb-2 flex items-center gap-1.5">
                 <Library className="w-4 h-4 text-siraj-gold-dark" />
-                المصدر الفقهي المعتمد
+                من مصادر الدرس
               </h3>
               <p className="text-xs text-siraj-text leading-relaxed mb-3">
-                مختصر الأخضري في العبادات على مذهب الإمام مالك — فصل فرائض الوضوء وسننه.
+                {lesson.sources[0]?.title || 'لم يُضف مصدر بعد.'}
               </p>
               <button
                 type="button"
@@ -529,7 +599,7 @@ export default function LessonWorkspace({
             />
           ) : (
             <div className="card-surface p-8 bg-white text-center">
-              <p className="text-base text-siraj-muted">لا يوجد ملخّص تفاعلي مخصّص لهذا الدرس.</p>
+              <p className="text-base text-siraj-muted">{lesson.description}</p>
             </div>
           )}
         </div>
@@ -538,13 +608,13 @@ export default function LessonWorkspace({
       {/* TAB 4: اختبر نفسك (6-Question Interactive Quiz) */}
       {activeTab === 'quiz' && (
         <div data-testid="panel-quiz">
-          <QuizEngine
+          {lesson.quiz.length ? <QuizEngine
             lessonSlug={lesson.slug}
             lessonTitle={lesson.titleAr}
             categorySlug={lesson.categorySlug}
             questions={lesson.quiz}
             onReviewLesson={() => setActiveTab('lesson')}
-          />
+          /> : <p className="card-surface p-8">لا يوجد اختبار لهذا الدرس حاليًا.</p>}
         </div>
       )}
 
@@ -557,7 +627,7 @@ export default function LessonWorkspace({
               المصادر والمراجع المعتمدة للدرس
             </h3>
             <p className="text-sm text-siraj-muted mt-1">
-              جميع الشروح والأسئلة الواردة في هذا الدرس مستندة إلى المتون والمصادر الفقهية المالكية المذكورة أدناه، ويمكن للمتعلّم الرجوع إليها مباشرة للتحقّق والاستزادة.
+              يمكنك الرجوع إلى هذه المصادر للمراجعة والاستزادة.
             </p>
           </div>
 
@@ -601,9 +671,17 @@ export default function LessonWorkspace({
             ))}
           </div>
 
-          <div className="p-4 rounded-xl bg-siraj-sage/40 border border-siraj-sage text-xs text-siraj-text leading-relaxed">
-            <strong>ملاحظة منهجية: </strong>
-            لا تعتمد مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة على النصوص المولّدة آلياً كمصدر للأحكام الشرعية، بل يُشترط ربط كل درس بمتون ومصادر علمية معروفة ومراجعة بشرية متخصصة قبل النشر الرسمي.
+          <div className="p-4 rounded-xl bg-siraj-sage/40 border border-siraj-sage text-xs text-siraj-text leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <strong>ملاحظة منهجية: </strong>
+              لا تعتمد مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة على النصوص المولّدة آلياً كمصدر للأحكام الشرعية، بل يُشترط ربط كل درس بمتون ومصادر علمية معروفة ومراجعة بشرية متخصصة قبل النشر الرسمي.
+            </div>
+            <a
+              href={`/editorial-policy?lesson=${encodeURIComponent(lesson.titleAr)}#report-correction`}
+              className="btn-secondary text-xs py-2 px-3.5 whitespace-nowrap shrink-0"
+            >
+              الإبلاغ عن ملاحظة في هذا الدرس
+            </a>
           </div>
         </div>
       )}

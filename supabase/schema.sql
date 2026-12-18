@@ -178,6 +178,17 @@ create policy "Users manage own progress"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+drop policy if exists "Admins and teachers can view all student progress" on public.user_progress;
+create policy "Admins and teachers can view all student progress"
+  on public.user_progress for select
+  using (public.get_my_role() in ('admin', 'teacher'));
+
+-- Also allow teachers to read student profiles so they can see student names alongside progress
+drop policy if exists "Users can read own profile or admin reads all" on public.profiles;
+create policy "Users can read own profile or staff reads all"
+  on public.profiles for select
+  using (auth.uid() = id or public.get_my_role() in ('admin', 'teacher'));
+
 -- ============================================================================
 -- 4. STORAGE BUCKET FOR VIDEOS & AUDIO RECITATIONS (1 GB Free on Supabase)
 -- ============================================================================
@@ -197,3 +208,42 @@ create policy "Teachers and Admins can upload school media"
     bucket_id = 'school-media'
     and public.get_my_role() in ('admin', 'teacher')
   );
+
+-- ============================================================================
+-- 5. STUDENT MESSAGES & COURSE RECLAMATIONS TABLE
+-- ============================================================================
+create table if not exists public.reclamations (
+  id uuid default gen_random_uuid() primary key,
+  sender_name text not null,
+  sender_email text,
+  category text not null default 'lesson_error' check (category in ('lesson_error', 'technical', 'suggestion', 'question')),
+  lesson_title text,
+  message text not null,
+  status text not null default 'new' check (status in ('new', 'in_review', 'resolved')),
+  admin_note text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.reclamations enable row level security;
+
+-- Anyone (visitor or student) can submit a message or course reclamation
+drop policy if exists "Anyone can submit a reclamation" on public.reclamations;
+create policy "Anyone can submit a reclamation"
+  on public.reclamations for insert
+  with check (true);
+
+-- Only Admins and Teachers can read and update reclamations
+drop policy if exists "Staff can read all reclamations" on public.reclamations;
+create policy "Staff can read all reclamations"
+  on public.reclamations for select
+  using (public.get_my_role() in ('admin', 'teacher'));
+
+drop policy if exists "Staff can update reclamations" on public.reclamations;
+create policy "Staff can update reclamations"
+  on public.reclamations for update
+  using (public.get_my_role() in ('admin', 'teacher'));
+
+drop policy if exists "Only Admins can delete reclamations" on public.reclamations;
+create policy "Only Admins can delete reclamations"
+  on public.reclamations for delete
+  using (public.get_my_role() = 'admin');

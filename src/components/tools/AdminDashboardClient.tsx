@@ -14,7 +14,6 @@ import {
   HelpCircle,
   Plus,
   Save,
-  Download,
   Upload,
   Search,
   Sparkles,
@@ -24,22 +23,35 @@ import {
   ShieldCheck,
   Users,
   Lock,
+  Award,
+  Clock,
+  MessageSquare,
+  Menu,
+  X,
+  LogOut,
+  Home,
 } from 'lucide-react';
 import type { CourseCategory, LessonSource, QuizQuestion } from '@/types';
 import { COURSES_CATALOG } from '@/content/courses/catalog';
+import { extractYouTubeId } from '@/lib/content-guard';
+import AdminMessagesPanel from './AdminMessagesPanel';
 import {
   getSupabaseCredentials,
   getCurrentUserProfile,
   loginWithLocalDemoRole,
+  signOutUser,
   getRoleLabelAr,
   fetchLessonsFromSupabase,
   upsertLessonToSupabaseCloud,
   toggleLessonStatusInSupabase,
   deleteLessonFromSupabase,
   uploadMediaToSupabaseStorage,
-  fetchAllProfilesFromSupabase,
+  fetchAllStudentsWithProgress,
+  fetchAllReclamations,
   updateUserRoleInSupabase,
   type AuthUserProfile,
+  type ReclamationItem,
+  type StudentProgressRecord,
   type UserRole,
 } from '@/lib/supabase';
 
@@ -86,11 +98,14 @@ const CATEGORY_MAP: Record<string, string> = {
 };
 
 export default function AdminDashboardClient() {
-  const [activeView, setActiveView] = useState<'list' | 'editor' | 'users'>('list');
+  const [activeView, setActiveView] = useState<'overview' | 'users' | 'messages' | 'list' | 'editor'>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUserProfile | null>(null);
-  const [usersList, setUsersList] = useState<
-    { id: string; email: string; full_name: string; role: UserRole }[]
-  >([]);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [usersList, setUsersList] = useState<StudentProgressRecord[]>([]);
+  const [reclamations, setReclamations] = useState<ReclamationItem[]>([]);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [studentRoleFilter, setStudentRoleFilter] = useState<'all' | UserRole>('all');
   const [lessons, setLessons] = useState<AdminLessonItem[]>([]);
   const [catalog, setCatalog] = useState<CourseCategory[]>(COURSES_CATALOG);
   const [isSupabaseMode, setIsSupabaseMode] = useState<boolean>(false);
@@ -161,10 +176,23 @@ export default function AdminDashboardClient() {
       const { isConfigured } = getSupabaseCredentials();
       setIsSupabaseMode(isConfigured);
 
-      const profile = await getCurrentUserProfile();
+      let profile: AuthUserProfile | null;
+      try {
+        profile = await getCurrentUserProfile();
+        setAuthError(null);
+      } catch (err) {
+        setAuthUser(null);
+        setAuthError(err instanceof Error ? err.message : 'تعذّر تحميل صلاحيات حسابك.');
+        return;
+      }
       setAuthUser(profile);
-      const allProfiles = await fetchAllProfilesFromSupabase();
-      setUsersList(allProfiles);
+      if (isConfigured && (!profile || profile.role === 'student')) return;
+      const [allStudents, allReclamations] = await Promise.all([
+        fetchAllStudentsWithProgress(),
+        fetchAllReclamations(),
+      ]);
+      setUsersList(allStudents);
+      setReclamations(allReclamations);
 
       if (isConfigured) {
         const cloudLessons = await fetchLessonsFromSupabase();
@@ -220,7 +248,13 @@ export default function AdminDashboardClient() {
   useEffect(() => {
     fetchAdminData();
     window.addEventListener('omar:auth-updated', fetchAdminData);
-    return () => window.removeEventListener('omar:auth-updated', fetchAdminData);
+    window.addEventListener('focus', fetchAdminData);
+    window.addEventListener('storage', fetchAdminData);
+    return () => {
+      window.removeEventListener('omar:auth-updated', fetchAdminData);
+      window.removeEventListener('focus', fetchAdminData);
+      window.removeEventListener('storage', fetchAdminData);
+    };
   }, []);
 
   const resetEditorForNewLesson = (prefill?: {
@@ -331,7 +365,7 @@ export default function AdminDashboardClient() {
         .replace(/^-|-$/g, '') || 'new-lesson';
 
     const trimmedVideo = videoInput.trim();
-    const isYouTubeId = /^[a-zA-Z0-9_-]{11}$/.test(trimmedVideo);
+    const extractedYtId = extractYouTubeId(trimmedVideo);
 
     const objectives = objectivesText
       .split('\n')
@@ -369,8 +403,8 @@ export default function AdminDashboardClient() {
       published: publishMode === 'approved',
       isPreviewDemo: publishMode === 'preview',
       ...(trimmedVideo
-        ? isYouTubeId
-          ? { videoId: trimmedVideo }
+        ? extractedYtId
+          ? { videoId: extractedYtId }
           : { videoUrl: trimmedVideo }
         : {}),
       ...(audioInput.trim() ? { audioUrl: audioInput.trim() } : {}),
@@ -651,6 +685,17 @@ export default function AdminDashboardClient() {
       }))
   );
 
+  if (authError) {
+    return (
+      <div role="alert" data-testid="admin-profile-error" className="card-surface p-8 bg-white text-center space-y-5">
+        <p>{authError}</p>
+        <button type="button" onClick={fetchAdminData} className="btn-primary text-sm">
+          إعادة المحاولة
+        </button>
+      </div>
+    );
+  }
+
   // Role-Based Guard: When Supabase is connected, require authenticated Admin or Teacher login
   if (isSupabaseMode && !authUser && !loading) {
     return (
@@ -690,13 +735,13 @@ export default function AdminDashboardClient() {
           <a href="/dashboard" className="btn-primary text-xs sm:text-sm py-2.5 px-5">
             الانتقال إلى لوحة تقدّم الطالب
           </a>
-          <button
+          {!isSupabaseMode && <button
             type="button"
             onClick={() => loginWithLocalDemoRole('admin')}
             className="btn-gold text-xs sm:text-sm py-2.5 px-5"
           >
             التبديل إلى حساب مدير المدرسة (Admin)
-          </button>
+          </button>}
           <a href="/login" className="btn-secondary text-xs sm:text-sm py-2.5 px-5">
             صفحة الحسابات والصلاحيات
           </a>
@@ -706,180 +751,469 @@ export default function AdminDashboardClient() {
   }
 
   const isTeacherOnly = authUser?.role === 'teacher';
+  const newMessagesCount = reclamations.filter((m) => m.status === 'new').length;
+  const studentsCount = usersList.filter((u) => u.role === 'student').length;
+  const activeLearnersCount = usersList.filter(
+    (u) =>
+      u.progress &&
+      (u.progress.completedLessons.length > 0 ||
+        Object.keys(u.progress.quizResults || {}).length > 0 ||
+        Boolean(u.progress.lastOpenedLesson))
+  ).length;
+
+  const activeSectionTitle =
+    activeView === 'overview'
+      ? 'نظرة عامة على المدرسة'
+      : activeView === 'users'
+      ? 'إدارة الطلبة وتقدّمهم والصلاحيات'
+      : activeView === 'messages'
+      ? 'الرسائل والملاحظات على الدروس'
+      : activeView === 'editor'
+      ? editingOriginalSlug
+        ? 'تعديل الدرس'
+        : 'إضافة درس جديد'
+      : 'إدارة الدروس والمحتوى';
+
+  const sidebarItems: {
+    id: 'overview' | 'users' | 'messages' | 'list';
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+    testId?: string;
+  }[] = [
+    {
+      id: 'overview',
+      label: 'نظرة عامة',
+      icon: <LayoutDashboard className="w-5 h-5 shrink-0" />,
+      testId: 'nav-admin-overview',
+    },
+    {
+      id: 'users',
+      label: 'إدارة الطلبة وتقدّمهم',
+      icon: <Users className="w-5 h-5 shrink-0" />,
+      badge: studentsCount > 0 ? studentsCount : undefined,
+      testId: 'tab-admin-students',
+    },
+    {
+      id: 'messages',
+      label: 'الرسائل والملاحظات',
+      icon: <MessageSquare className="w-5 h-5 shrink-0" />,
+      badge: newMessagesCount > 0 ? newMessagesCount : undefined,
+      testId: 'tab-admin-messages',
+    },
+    {
+      id: 'list',
+      label: 'إدارة الدروس',
+      icon: <BookOpen className="w-5 h-5 shrink-0" />,
+      badge: lessons.length > 0 ? lessons.length : undefined,
+      testId: 'tab-admin-lessons',
+    },
+  ];
 
   return (
-    <div className="space-y-8" data-testid="admin-dashboard">
-      {/* Role & Supabase Status Header Bar */}
-      <div className="card-surface p-4 sm:p-5 bg-siraj-cream border border-siraj-gold/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className="w-6 h-6 text-siraj-emerald shrink-0" />
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-extrabold text-siraj-emerald">
-                الصلاحية الحالية في لوحة الإدارة:
-              </span>
-              <span className="badge-gold">
-                {authUser
-                  ? `${authUser.fullName} — ${getRoleLabelAr(authUser.role)}`
-                  : 'مدير المدرسة (الوضع المحلي الافتراضي)'}
-              </span>
+    <div className="min-h-screen flex bg-[#F4F6F4]" data-testid="admin-dashboard">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* DEDICATED RTL ADMIN SIDEBAR (Right side in RTL) */}
+      <aside
+        className={`fixed inset-y-0 right-0 z-50 w-72 bg-siraj-emerald-dark text-white flex flex-col justify-between border-l border-siraj-emerald shadow-2xl transform transition-transform duration-200 lg:static lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <div className="p-5 space-y-6">
+          {/* Sidebar Brand Header */}
+          <div className="flex items-center justify-between gap-2 pb-5 border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <img
+                src="/brand/omar-school-logo.jpg"
+                alt="شعار المدرسة"
+                className="w-11 h-11 rounded-xl object-cover border-2 border-siraj-gold bg-white shrink-0"
+              />
+              <div>
+                <p className="text-sm font-extrabold text-white leading-tight">
+                  مدرسة عمر بن الخطاب
+                </p>
+                <span className="text-[11px] font-bold text-siraj-gold">
+                  بوابة الإدارة • بسكرة
+                </span>
+              </div>
             </div>
-            {isTeacherOnly && (
-              <p className="text-xs text-siraj-muted mt-1">
-                بصفتك معلّماً، يمكنك إضافة الدروس وتعديلها ورفع الفيديوهات للمعاينة، بينما يختصّ مدير المدرسة باعتماد النشر الرسمي وحذف الدروس.
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => loginWithLocalDemoRole('admin')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
-              !authUser || authUser.role === 'admin'
-                ? 'bg-siraj-emerald text-white border-siraj-emerald'
-                : 'bg-white text-siraj-text border-siraj-sage'
-            }`}
-          >
-            دور: مدير (Admin)
-          </button>
-          <button
-            type="button"
-            onClick={() => loginWithLocalDemoRole('teacher')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
-              authUser?.role === 'teacher'
-                ? 'bg-siraj-emerald text-white border-siraj-emerald'
-                : 'bg-white text-siraj-text border-siraj-sage'
-            }`}
-          >
-            دور: معلّم (Teacher)
-          </button>
-          <a
-            href="/login"
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-siraj-gold text-siraj-emerald-dark hover:bg-siraj-gold-light"
-          >
-            إعدادات Supabase / الدخول
-          </a>
-        </div>
-      </div>
-      {/* Top KPI Cards & Action Switcher */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card-surface p-5 bg-white border-r-4 border-r-siraj-emerald">
-          <span className="text-xs font-bold text-siraj-muted block">إجمالي ملفات الدروس</span>
-          <span className="text-3xl font-extrabold text-siraj-emerald mt-1 block">
-            {lessons.length}
-          </span>
-          <span className="text-xs text-siraj-muted">في مجلد src/content/lessons</span>
-        </div>
-
-        <div className="card-surface p-5 bg-white border-r-4 border-r-siraj-gold">
-          <span className="text-xs font-bold text-siraj-muted block">الدروس المنشورة والمتاحة</span>
-          <span className="text-3xl font-extrabold text-siraj-emerald mt-1 block">
-            {publishedCount}
-          </span>
-          <span className="text-xs text-siraj-muted">متاحة للطلبة في المسارات</span>
-        </div>
-
-        <div className="card-surface p-5 bg-white">
-          <span className="text-xs font-bold text-siraj-muted block">المسودات غير المنشورة</span>
-          <span className="text-3xl font-extrabold text-siraj-text mt-1 block">
-            {draftCount}
-          </span>
-          <span className="text-xs text-siraj-muted">مخفية عن الواجهة العامة</span>
-        </div>
-
-        <div className="card-surface p-5 bg-white">
-          <span className="text-xs font-bold text-siraj-muted block">عناوين مخطّطة جاهزة للإعداد</span>
-          <span className="text-3xl font-extrabold text-siraj-gold-dark mt-1 block">
-            {plannedTopics.length}
-          </span>
-          <span className="text-xs text-siraj-muted">في المسارات التعليمية الأربعة</span>
-        </div>
-      </div>
-
-      {/* Navigation Bar between Lesson List and Lesson Editor */}
-      <div className="card-surface p-4 bg-white flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveView('list')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold transition-all ${
-              activeView === 'list'
-                ? 'bg-siraj-emerald text-white shadow-sm'
-                : 'bg-siraj-cream text-siraj-text hover:bg-siraj-sage'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>إدارة جميع الدروس ({lessons.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => resetEditorForNewLesson()}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold transition-all ${
-              activeView === 'editor' && !editingOriginalSlug
-                ? 'bg-siraj-gold text-siraj-emerald-dark shadow-sm'
-                : 'bg-siraj-gold-light text-siraj-emerald-dark hover:bg-siraj-gold hover:text-white'
-            }`}
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>+ إضافة درس جديد</span>
-          </button>
-
-          {!isTeacherOnly && (
             <button
               type="button"
-              onClick={() => setActiveView('users')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold transition-all ${
-                activeView === 'users'
-                  ? 'bg-siraj-emerald text-white shadow-sm'
-                  : 'bg-siraj-cream text-siraj-text hover:bg-siraj-sage'
-              }`}
+              onClick={() => setSidebarOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-siraj-sage hover:bg-white/10"
+              aria-label="إغلاق القائمة"
             >
-              <Users className="w-4 h-4" />
-              <span>إدارة المعلمين والصلاحيات ({usersList.length})</span>
+              <X className="w-5 h-5" />
             </button>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={fetchAdminData}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-siraj-sage text-xs font-bold text-siraj-emerald hover:bg-siraj-cream"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>تحديث القائمة</span>
-        </button>
-      </div>
-
-      {/* Status Toast Banner */}
-      {statusBanner && (
-        <div
-          className={`p-4 rounded-2xl border flex items-center justify-between gap-4 text-sm font-bold ${
-            statusBanner.type === 'success'
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-              : 'bg-red-50 border-red-300 text-red-950'
-          }`}
-          role="alert"
-        >
-          <div className="flex items-center gap-2.5">
-            {statusBanner.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-red-700 shrink-0" />
-            )}
-            <span>{statusBanner.text}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setStatusBanner(null)}
-            className="text-xs underline opacity-75 hover:opacity-100"
-          >
-            إغلاق
-          </button>
+
+          {/* Primary Sidebar Navigation */}
+          <nav className="space-y-1.5" aria-label="قائمة لوحة الإدارة">
+            {sidebarItems.map((item) => {
+              const active =
+                activeView === item.id ||
+                (item.id === 'list' && activeView === 'editor');
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={item.testId}
+                  onClick={() => {
+                    setActiveView(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${
+                    active
+                      ? 'bg-siraj-gold text-siraj-emerald-dark shadow-md'
+                      : 'text-siraj-sage hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && (
+                    <span
+                      className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                        active
+                          ? 'bg-siraj-emerald-dark text-siraj-gold'
+                          : item.id === 'messages'
+                          ? 'bg-siraj-gold text-siraj-emerald-dark'
+                          : 'bg-white/15 text-white'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Quick Add Lesson CTA inside Sidebar */}
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                resetEditorForNewLesson();
+                setSidebarOpen(false);
+              }}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-siraj-gold/40 text-siraj-gold text-xs font-extrabold transition-all"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>+ إضافة درس جديد</span>
+            </button>
+          </div>
         </div>
-      )}
+
+        {/* Sidebar Footer: Logged-In Profile + Return to Site + Sign Out */}
+        <div className="p-4 border-t border-white/10 bg-black/15 space-y-3">
+          <div className="flex items-center gap-2.5 px-2">
+            <div className="w-9 h-9 rounded-xl bg-siraj-gold/20 border border-siraj-gold/40 flex items-center justify-center text-siraj-gold shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-white truncate">
+                {authUser ? authUser.fullName : 'مدير المدرسة'}
+              </p>
+              <p className="text-[11px] text-siraj-sage truncate">
+                {isTeacherOnly ? 'معلّم / أستاذ' : 'مدير المدرسة (Admin)'}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href="/"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
+            >
+              <Home className="w-3.5 h-3.5" />
+              <span>الموقع</span>
+            </a>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOutUser();
+                window.location.assign('/login');
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-red-100 text-xs font-bold transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>خروج</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN ADMIN WORKSPACE AREA */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Compact Professional Admin Top Bar */}
+        <header className="sticky top-0 z-30 h-16 bg-white border-b border-siraj-sage px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-xl border border-siraj-sage text-siraj-emerald hover:bg-siraj-cream"
+              aria-label="فتح قائمة الإدارة"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div>
+              <h1 className="text-base sm:text-lg font-extrabold text-siraj-emerald">
+                {activeSectionTitle}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {!isSupabaseMode && (
+              <div className="hidden sm:flex items-center gap-1 bg-siraj-cream p-1 rounded-xl border border-siraj-sage">
+                <button
+                  type="button"
+                  onClick={() => loginWithLocalDemoRole('admin')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                    !authUser || authUser.role === 'admin'
+                      ? 'bg-siraj-emerald text-white'
+                      : 'text-siraj-muted hover:text-siraj-text'
+                  }`}
+                >
+                  مدير
+                </button>
+                <button
+                  type="button"
+                  onClick={() => loginWithLocalDemoRole('teacher')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                    authUser?.role === 'teacher'
+                      ? 'bg-siraj-emerald text-white'
+                      : 'text-siraj-muted hover:text-siraj-text'
+                  }`}
+                >
+                  معلّم
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={fetchAdminData}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-siraj-sage bg-white text-xs font-bold text-siraj-emerald hover:bg-siraj-cream transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">تحديث البيانات</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Scrollable Content Canvas */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+          {/* Status Toast Banner */}
+          {statusBanner && (
+            <div
+              className={`p-4 rounded-2xl border flex items-center justify-between gap-4 text-sm font-bold ${
+                statusBanner.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  : 'bg-red-50 border-red-300 text-red-950'
+              }`}
+              role="alert"
+            >
+              <div className="flex items-center gap-2.5">
+                {statusBanner.type === 'success' ? (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-5 h-5 text-red-700 shrink-0" />
+                )}
+                <span>{statusBanner.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStatusBanner(null)}
+                className="text-xs underline opacity-75 hover:opacity-100"
+              >
+                إغلاق
+              </button>
+            </div>
+          )}
+
+          {/* VIEW 0: EXECUTIVE OVERVIEW */}
+          {activeView === 'overview' && (
+            <div className="space-y-6" data-testid="admin-overview-view">
+              {/* Executive KPI Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('users')}
+                  className="bg-white rounded-2xl border border-siraj-sage p-5 text-right shadow-sm hover:border-siraj-emerald transition-all"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-siraj-muted">الطلبة المسجّلون</span>
+                    <Users className="w-5 h-5 text-siraj-emerald" />
+                  </div>
+                  <span className="text-3xl font-extrabold text-siraj-emerald block">
+                    {studentsCount}
+                  </span>
+                  <span className="text-xs text-siraj-muted mt-1 block">
+                    {activeLearnersCount} متعلّم نشط لديه تقدّم
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('messages')}
+                  className="bg-white rounded-2xl border border-siraj-sage p-5 text-right shadow-sm hover:border-siraj-gold transition-all"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-siraj-muted">رسائل وملاحظات جديدة</span>
+                    <MessageSquare className="w-5 h-5 text-siraj-gold-dark" />
+                  </div>
+                  <span className="text-3xl font-extrabold text-siraj-emerald block">
+                    {newMessagesCount}
+                  </span>
+                  <span className="text-xs text-siraj-muted mt-1 block">
+                    من إجمالي {reclamations.length} رسالة واردة
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('list')}
+                  className="bg-white rounded-2xl border border-siraj-sage p-5 text-right shadow-sm hover:border-siraj-emerald transition-all"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-siraj-muted">الدروس المنشورة</span>
+                    <BookOpen className="w-5 h-5 text-siraj-emerald" />
+                  </div>
+                  <span className="text-3xl font-extrabold text-siraj-emerald block">
+                    {publishedCount}
+                  </span>
+                  <span className="text-xs text-siraj-muted mt-1 block">
+                    و {draftCount} مسودة قيد الإعداد
+                  </span>
+                </button>
+
+                <div className="bg-white rounded-2xl border border-siraj-sage p-5 shadow-sm">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-siraj-muted">عناوين مخطّطة</span>
+                    <Sparkles className="w-5 h-5 text-siraj-gold-dark" />
+                  </div>
+                  <span className="text-3xl font-extrabold text-siraj-gold-dark block">
+                    {plannedTopics.length}
+                  </span>
+                  <span className="text-xs text-siraj-muted mt-1 block">
+                    جاهزة للتحويل إلى دروس
+                  </span>
+                </div>
+              </div>
+
+              {/* Two-Column Quick Overview: Recent Messages + Recent Students */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Recent Messages / Reclamations */}
+                <div className="bg-white rounded-2xl border border-siraj-sage p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between border-b border-siraj-sage pb-3">
+                    <h2 className="text-base font-extrabold text-siraj-emerald flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4 text-siraj-gold-dark" />
+                      آخر الرسائل والملاحظات
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('messages')}
+                      className="text-xs font-bold text-siraj-emerald hover:underline"
+                    >
+                      عرض الكل ←
+                    </button>
+                  </div>
+
+                  {reclamations.length === 0 ? (
+                    <p className="text-xs text-siraj-muted py-6 text-center">
+                      لا توجد رسائل أو ملاحظات جديدة حالياً.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {reclamations.slice(0, 4).map((msg) => (
+                        <div
+                          key={msg.id}
+                          className="p-3.5 rounded-xl bg-siraj-cream/50 border border-siraj-sage flex items-start justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-xs font-extrabold text-siraj-emerald">
+                              {msg.sender_name}
+                              {msg.lesson_title ? ` — ${msg.lesson_title}` : ''}
+                            </p>
+                            <p className="text-xs text-siraj-text line-clamp-2">{msg.message}</p>
+                          </div>
+                          {msg.status === 'new' && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-siraj-gold text-siraj-emerald-dark shrink-0">
+                              جديد
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Recent Students */}
+                <div className="bg-white rounded-2xl border border-siraj-sage p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between border-b border-siraj-sage pb-3">
+                    <h2 className="text-base font-extrabold text-siraj-emerald flex items-center gap-2">
+                      <Users className="w-4 h-4 text-siraj-gold-dark" />
+                      أحدث الحسابات وتقدّم الطلبة
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('users')}
+                      className="text-xs font-bold text-siraj-emerald hover:underline"
+                    >
+                      إدارة الطلبة ←
+                    </button>
+                  </div>
+
+                  {usersList.length === 0 ? (
+                    <p className="text-xs text-siraj-muted py-6 text-center">
+                      لا توجد حسابات مسجّلة بعد.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {usersList.slice(0, 4).map((u) => (
+                        <div
+                          key={u.id}
+                          className="p-3.5 rounded-xl bg-siraj-cream/50 border border-siraj-sage flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold text-siraj-emerald truncate">
+                              {u.full_name}
+                            </p>
+                            <p className="text-[11px] text-siraj-muted font-mono truncate" dir="ltr">
+                              {u.email}
+                            </p>
+                          </div>
+                          <span className="text-xs font-bold text-siraj-emerald bg-white px-2.5 py-1 rounded-lg border border-siraj-sage shrink-0">
+                            {u.progress?.completedLessons?.length || 0} درس مكتمل
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* VIEW: MESSAGES & RECLAMATIONS INBOX */}
+          {activeView === 'messages' && (
+            <AdminMessagesPanel
+              messages={reclamations}
+              isTeacherOnly={isTeacherOnly}
+              onUpdated={setReclamations}
+              onNotify={(type, text) => setStatusBanner({ type, text })}
+            />
+          )}
 
       {/* VIEW 1: LESSONS MANAGEMENT LIST */}
       {activeView === 'list' && (
@@ -1256,41 +1590,79 @@ export default function AdminDashboardClient() {
               </div>
             </section>
 
-            {/* Section 2: Direct Video & Audio Upload */}
+            {/* Section 2: YouTube Embed (Recommended - Zero Storage) & Audio */}
             <section className="card-surface p-6 bg-white space-y-4">
-              <h2 className="text-xl font-extrabold text-siraj-emerald flex items-center gap-2 border-b border-siraj-sage pb-3">
-                <Video className="w-5 h-5 text-siraj-gold-dark" />
-                2. الفيديو والتسجيل الصوتي (رفع مباشر من جهازك أو رابط يوتيوب)
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-siraj-sage pb-3">
+                <h2 className="text-xl font-extrabold text-siraj-emerald flex items-center gap-2">
+                  <Video className="w-5 h-5 text-siraj-gold-dark" />
+                  2. الفيديو والتسجيل الصوتي (تضمين يوتيوب المجاني — بدون تخزين محلي)
+                </h2>
+                <span className="badge-emerald">موصى به: رابط يوتيوب</span>
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl border border-siraj-sage bg-siraj-cream/30 space-y-3">
                   <label className="block text-xs font-extrabold text-siraj-emerald">
-                    الفيديو التعليمي للدرس
+                    رابط فيديو يوتيوب (عام أو غير مدرج Unlisted)
                   </label>
                   <input
                     type="text"
                     dir="ltr"
                     value={videoInput}
                     onChange={(e) => setVideoInput(e.target.value)}
-                    placeholder="رابط يوتيوب أو /videos/lesson.mp4"
-                    className="w-full rounded-lg border border-siraj-sage bg-white px-3 py-2 text-xs font-mono"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    className="w-full rounded-lg border border-siraj-sage bg-white px-3 py-2.5 text-xs font-mono focus:border-siraj-emerald focus:outline-none"
                   />
-                  <label className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-siraj-emerald text-white hover:bg-siraj-emerald-light text-xs font-bold cursor-pointer transition-colors">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>
-                      {uploadingMedia === 'video'
-                        ? 'جاري رفع الفيديو...'
-                        : 'رفع ملف فيديو (.mp4 / .webm) من جهازك'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="video/mp4,video/webm,video/ogg"
-                      disabled={uploadingMedia !== null}
-                      onChange={(e) => handleDirectMediaUpload(e, 'video')}
-                      className="hidden"
-                    />
-                  </label>
+
+                  {(() => {
+                    const previewYtId = extractYouTubeId(videoInput);
+                    if (previewYtId) {
+                      return (
+                        <div className="space-y-2 pt-1">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                            <span>
+                              تم التعرّف على فيديو يوتيوب ✓ (التخزين 100% على يوتيوب — لا يستهلك مساحة جهازك)
+                            </span>
+                          </div>
+                          <div className="aspect-video w-full rounded-xl overflow-hidden border border-siraj-sage bg-black">
+                            <iframe
+                              src={`https://www.youtube-nocookie.com/embed/${previewYtId}`}
+                              title="معاينة فيديو يوتيوب"
+                              className="w-full h-full"
+                              loading="lazy"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                            />
+                          </div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <p className="text-[11px] text-siraj-muted leading-relaxed">
+                        الصق أي رابط من يوتيوب (مثل <code>youtube.com/watch?v=...</code> أو{' '}
+                        <code>youtu.be/...</code>) وسيتم تضمينه تلقائياً بمشغّل يوتيوب الخالي من التتبع دون تخزين الملف على جهازك.
+                      </p>
+                    );
+                  })()}
+
+                  <div className="pt-1 border-t border-siraj-sage/60">
+                    <label className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-white border border-siraj-sage text-siraj-muted hover:border-siraj-emerald hover:text-siraj-emerald text-[11px] font-bold cursor-pointer transition-colors">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>
+                        {uploadingMedia === 'video'
+                          ? 'جاري رفع الفيديو...'
+                          : 'أو رفع ملف فيديو محلي (.mp4) بدلاً من يوتيوب (اختياري)'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/ogg"
+                        disabled={uploadingMedia !== null}
+                        onChange={(e) => handleDirectMediaUpload(e, 'video')}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 <div className="p-4 rounded-xl border border-siraj-sage bg-siraj-cream/30 space-y-3">
@@ -1697,68 +2069,241 @@ export default function AdminDashboardClient() {
         </form>
       )}
 
-      {/* VIEW 3: USERS & ROLES MANAGEMENT (ADMIN ONLY) */}
-      {activeView === 'users' && !isTeacherOnly && (
-        <section className="card-surface p-6 sm:p-8 bg-white space-y-6">
-          <div className="border-b border-siraj-sage pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* VIEW 3: STUDENTS PROGRESS & ROLES MANAGEMENT */}
+      {activeView === 'users' && (
+        <section
+          className="card-surface p-6 sm:p-8 bg-white space-y-6"
+          data-testid="admin-students-view"
+        >
+          <div className="border-b border-siraj-sage pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <span className="badge-emerald mb-1">نظام الصلاحيات (RBAC)</span>
+              <span className="badge-emerald mb-1">متابعة الطلبة وإدارة الصلاحيات</span>
               <h2 className="text-2xl font-extrabold text-siraj-emerald">
-                إدارة حسابات المعلمين والمشرفين والطلبة
+                الطلبة وتقدّمهم الدراسي في مدرسة عمر بن الخطاب
               </h2>
               <p className="text-xs sm:text-sm text-siraj-muted mt-1">
-                يمكن لمدير المدرسة ترقية أيّ حساب مسجّل في قاعدة بيانات Supabase إلى صلاحية «معلّم (Teacher)» أو «مدير (Admin)».
+                تُحدّث بيانات التقدّم تلقائياً كلّما أنهى الطالب درساً أو أجرى اختباراً وهو مسجّل الدخول.
               </p>
             </div>
-            <a href="/login" className="btn-secondary text-xs py-2.5 px-4 shrink-0">
-              إعدادات ربط Supabase
-            </a>
-          </div>
 
-          <div className="space-y-3">
-            {usersList.map((u) => (
-              <div
-                key={u.id}
-                className="p-4 rounded-xl border border-siraj-sage bg-siraj-cream/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div>
-                  <h3 className="font-extrabold text-base text-siraj-emerald">{u.full_name}</h3>
-                  <p className="text-xs text-siraj-muted font-mono" dir="ltr">
-                    {u.email}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-xs font-bold text-siraj-muted">الصلاحية:</label>
-                  <select
-                    value={u.role}
-                    onChange={async (e) => {
-                      const nextRole = e.target.value as UserRole;
-                      const ok = await updateUserRoleInSupabase(u.id, nextRole);
-                      if (ok) {
-                        setUsersList((prev) =>
-                          prev.map((item) =>
-                            item.id === u.id ? { ...item, role: nextRole } : item
-                          )
-                        );
-                        setStatusBanner({
-                          type: 'success',
-                          text: `تم تحديث صلاحية «${u.full_name}» إلى ${getRoleLabelAr(nextRole)}.`,
-                        });
-                      }
-                    }}
-                    className="px-3 py-2 rounded-xl border border-siraj-sage bg-white text-xs font-bold text-siraj-emerald"
-                  >
-                    <option value="admin">مدير المدرسة (Admin)</option>
-                    <option value="teacher">معلّم / أستاذ (Teacher)</option>
-                    <option value="student">طالب (Student)</option>
-                  </select>
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-4 h-4 text-siraj-muted absolute right-3 top-2.5" />
+                <input
+                  type="search"
+                  value={studentSearch}
+                  onChange={(e) => setStudentSearch(e.target.value)}
+                  placeholder="ابحث بالاسم أو البريد..."
+                  className="pr-9 pl-3 py-2 rounded-xl border border-siraj-sage bg-siraj-cream/40 text-xs focus:outline-none focus:border-siraj-emerald"
+                />
               </div>
-            ))}
+
+              <select
+                value={studentRoleFilter}
+                onChange={(e) => setStudentRoleFilter(e.target.value as 'all' | UserRole)}
+                className="px-3 py-2 rounded-xl border border-siraj-sage bg-siraj-cream/40 text-xs font-bold text-siraj-text"
+              >
+                <option value="all">جميع الحسابات</option>
+                <option value="student">الطلبة فقط</option>
+                <option value="teacher">المعلمون فقط</option>
+                <option value="admin">الإدارة فقط</option>
+              </select>
+            </div>
           </div>
+
+          {/* Quick Student Metrics */}
+          {(() => {
+            const studentsOnly = usersList.filter((u) => u.role === 'student');
+            const activeLearners = usersList.filter(
+              (u) =>
+                u.progress &&
+                (u.progress.completedLessons.length > 0 ||
+                  Object.keys(u.progress.quizResults || {}).length > 0 ||
+                  Boolean(u.progress.lastOpenedLesson))
+            );
+            const totalCompletedAcrossAll = usersList.reduce(
+              (acc, u) => acc + (u.progress?.completedLessons.length || 0),
+              0
+            );
+
+            const filteredUsers = usersList.filter((u) => {
+              if (studentRoleFilter !== 'all' && u.role !== studentRoleFilter) return false;
+              if (!studentSearch.trim()) return true;
+              const q = studentSearch.toLowerCase();
+              return (
+                u.full_name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+              );
+            });
+
+            return (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-xl bg-siraj-cream/60 border border-siraj-sage">
+                    <span className="text-xs font-bold text-siraj-muted block">
+                      عدد الطلبة المسجّلين
+                    </span>
+                    <span className="text-2xl font-extrabold text-siraj-emerald mt-1 block">
+                      {studentsOnly.length}
+                    </span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-siraj-cream/60 border border-siraj-sage">
+                    <span className="text-xs font-bold text-siraj-muted block">
+                      المتعلّمون النشطون (لديهم تقدّم محفوظ)
+                    </span>
+                    <span className="text-2xl font-extrabold text-siraj-emerald mt-1 block">
+                      {activeLearners.length}
+                    </span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-siraj-cream/60 border border-siraj-sage">
+                    <span className="text-xs font-bold text-siraj-muted block">
+                      مجموع الدروس المكتملة
+                    </span>
+                    <span className="text-2xl font-extrabold text-siraj-gold-dark mt-1 block">
+                      {totalCompletedAcrossAll}
+                    </span>
+                  </div>
+                </div>
+
+                {filteredUsers.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-siraj-muted">
+                    لا توجد حسابات مطابقة للبحث حالياً.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {filteredUsers.map((u) => {
+                      const completedCount = u.progress?.completedLessons?.length || 0;
+                      const quizEntries = Object.entries(u.progress?.quizResults || {});
+                      const wuduCheckedCount = u.progress?.wuduChecklistStudied?.length || 0;
+                      const lastLesson = u.progress?.lastOpenedLesson;
+
+                      return (
+                        <div
+                          key={u.id}
+                          className="p-5 rounded-2xl border border-siraj-sage bg-siraj-cream/30 space-y-4"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="font-extrabold text-base sm:text-lg text-siraj-emerald">
+                                  {u.full_name}
+                                </h3>
+                                <span
+                                  className={
+                                    u.role === 'admin'
+                                      ? 'badge-gold'
+                                      : u.role === 'teacher'
+                                      ? 'badge-emerald'
+                                      : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-siraj-sage text-siraj-text'
+                                  }
+                                >
+                                  {u.role === 'admin'
+                                    ? 'مدير المدرسة'
+                                    : u.role === 'teacher'
+                                    ? 'معلّم'
+                                    : 'طالب'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-siraj-muted font-mono mt-0.5" dir="ltr">
+                                {u.email}
+                              </p>
+                            </div>
+
+                            {!isTeacherOnly && (
+                              <div className="flex items-center gap-2 shrink-0">
+                                <label className="text-xs font-bold text-siraj-muted">
+                                  الصلاحية:
+                                </label>
+                                <select
+                                  value={u.role}
+                                  onChange={async (e) => {
+                                    const nextRole = e.target.value as UserRole;
+                                    const ok = await updateUserRoleInSupabase(u.id, nextRole);
+                                    if (ok) {
+                                      setUsersList((prev) =>
+                                        prev.map((item) =>
+                                          item.id === u.id ? { ...item, role: nextRole } : item
+                                        )
+                                      );
+                                      setStatusBanner({
+                                        type: 'success',
+                                        text: `تم تحديث صلاحية «${u.full_name}» إلى ${getRoleLabelAr(nextRole)}.`,
+                                      });
+                                    }
+                                  }}
+                                  className="px-3 py-2 rounded-xl border border-siraj-sage bg-white text-xs font-bold text-siraj-emerald"
+                                >
+                                  <option value="admin">مدير المدرسة (Admin)</option>
+                                  <option value="teacher">معلّم / أستاذ (Teacher)</option>
+                                  <option value="student">طالب (Student)</option>
+                                </select>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Student Progress Summary Row */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-siraj-sage/80 text-xs">
+                            <div className="p-3 rounded-xl bg-white border border-siraj-sage flex items-center gap-2.5">
+                              <CheckCircle2 className="w-4 h-4 text-siraj-emerald shrink-0" />
+                              <div>
+                                <span className="text-siraj-muted block">الدروس المكتملة</span>
+                                <strong className="text-sm text-siraj-emerald">
+                                  {completedCount} درس
+                                </strong>
+                                {wuduCheckedCount > 0 && (
+                                  <span className="text-[11px] text-siraj-muted block">
+                                    قائمة الوضوء: {wuduCheckedCount}/7
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-white border border-siraj-sage flex items-center gap-2.5">
+                              <Award className="w-4 h-4 text-siraj-gold-dark shrink-0" />
+                              <div>
+                                <span className="text-siraj-muted block">نتائج الاختبارات</span>
+                                {quizEntries.length === 0 ? (
+                                  <span className="text-siraj-muted">لم يُجرِ اختباراً بعد</span>
+                                ) : (
+                                  <div className="flex flex-wrap gap-1.5 mt-0.5">
+                                    {quizEntries.map(([lessonSlug, q]) => (
+                                      <span
+                                        key={lessonSlug}
+                                        className="font-extrabold text-siraj-emerald bg-siraj-gold-light px-2 py-0.5 rounded-md"
+                                      >
+                                        {q.bestScore}/{q.total} ({q.attempts} محاولة)
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-white border border-siraj-sage flex items-center gap-2.5">
+                              <Clock className="w-4 h-4 text-siraj-emerald shrink-0" />
+                              <div className="min-w-0">
+                                <span className="text-siraj-muted block">آخر نشاط دراسي</span>
+                                {lastLesson ? (
+                                  <strong className="text-siraj-text truncate block">
+                                    {lastLesson.titleAr}
+                                  </strong>
+                                ) : (
+                                  <span className="text-siraj-muted">لم يبدأ أي درس بعد</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </section>
       )}
+        </main>
+      </div>
     </div>
   );
 }

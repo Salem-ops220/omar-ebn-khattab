@@ -33,18 +33,25 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
       setCompletedCount(progress.completedLessons.length);
     };
     const updateAuth = async () => {
-      const profile = await getCurrentUserProfile();
-      setAuthUser(profile);
+      try {
+        setAuthUser(await getCurrentUserProfile());
+      } catch {
+        setAuthUser(null);
+      }
     };
     updateCounts();
     updateAuth();
     window.addEventListener('siraj:progress-updated', updateCounts);
     window.addEventListener('storage', updateCounts);
     window.addEventListener('omar:auth-updated', updateAuth);
+    window.addEventListener('focus', updateAuth);
+    window.addEventListener('storage', updateAuth);
     return () => {
       window.removeEventListener('siraj:progress-updated', updateCounts);
       window.removeEventListener('storage', updateCounts);
       window.removeEventListener('omar:auth-updated', updateAuth);
+      window.removeEventListener('focus', updateAuth);
+      window.removeEventListener('storage', updateAuth);
     };
   }, []);
 
@@ -93,8 +100,8 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-siraj-cream/95 backdrop-blur-md border-b border-siraj-sage">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <header className="school-nav sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-siraj-sage">
+        <div className="mx-auto w-[90%] max-w-[1180px] h-20 flex items-center justify-between gap-2">
           {/* Brand Logo: مدرسة عمر بن الخطاب ببسكرة */}
           <a
             href="/"
@@ -104,7 +111,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
             <img
               src="/brand/omar-school-logo.jpg"
               alt="شعار مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة"
-              className="w-12 h-11 rounded-xl object-cover border-2 border-siraj-gold shadow-sm group-hover:scale-105 transition-transform bg-white shrink-0"
+              className="w-12 h-12 rounded-full object-contain group-hover:scale-105 transition-transform bg-white shrink-0"
               width={48}
               height={44}
             />
@@ -113,18 +120,16 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
                 <span className="text-base font-extrabold tracking-tight text-siraj-emerald whitespace-nowrap leading-snug">
                   مدرسة عمر بن الخطاب
                 </span>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-siraj-gold-light text-siraj-emerald-dark border border-siraj-gold/40 whitespace-nowrap">
-                  بسكرة
-                </span>
+
               </div>
               <span className="text-[11px] text-siraj-muted hidden sm:block whitespace-nowrap leading-tight mt-0.5">
-                لتعليم القرآن الكريم وترتيله
+                لتعليم القرآن الكريم وترتيله • بسكرة
               </span>
             </div>
           </a>
 
           {/* Desktop Navigation — Single-line, clean, never wraps */}
-          <nav className="hidden lg:flex items-center gap-1" aria-label="التنقل الرئيسي">
+          <nav className="hidden xl:flex items-center gap-2" aria-label="التنقل الرئيسي">
             {navLinks.map((link) => {
               const active = isActive(link.href);
               return (
@@ -133,7 +138,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
                   href={link.href}
                   className={`px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
                     active
-                      ? 'bg-siraj-emerald text-white shadow-sm'
+                      ? 'text-siraj-emerald underline underline-offset-[12px] decoration-2 decoration-siraj-gold'
                       : 'text-siraj-text hover:bg-siraj-sage/70 hover:text-siraj-emerald'
                   }`}
                 >
@@ -185,10 +190,10 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
                 </a>
                 <a
                   href="/login?tab=signup"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-siraj-emerald text-white hover:bg-siraj-emerald-light text-xs sm:text-sm font-bold whitespace-nowrap shadow-sm transition-all"
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-5 py-2.5 rounded-xl bg-siraj-emerald text-white hover:bg-siraj-emerald-light text-xs sm:text-sm font-bold whitespace-nowrap shadow-sm transition-all"
                 >
                   <User className="w-4 h-4 shrink-0 sm:hidden" />
-                  <span>إنشاء حساب</span>
+                  <span className="hidden sm:inline">إنشاء حساب</span><span className="sr-only sm:hidden">إنشاء حساب</span>
                 </a>
               </div>
             )}
@@ -196,7 +201,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
             {canAccessAdmin && (
               <a
                 href="/admin"
-                className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-extrabold whitespace-nowrap transition-all ${
+                className={`hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-extrabold whitespace-nowrap transition-all ${
                   isActive('/admin')
                     ? 'bg-siraj-gold border-siraj-gold text-siraj-emerald-dark shadow-sm'
                     : 'bg-siraj-gold-light border-siraj-gold/50 text-siraj-emerald-dark hover:bg-siraj-gold hover:text-white'
@@ -212,7 +217,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl bg-white border border-siraj-sage text-siraj-emerald hover:bg-siraj-sage/50 focus:outline-none focus:ring-2 focus:ring-siraj-gold"
+              className="xl:hidden p-2 rounded-xl bg-white border border-siraj-sage text-siraj-emerald hover:bg-siraj-sage/50 focus:outline-none focus:ring-2 focus:ring-siraj-gold"
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
             >
@@ -223,7 +228,7 @@ export default function NavbarClient({ currentPath, searchableItems }: NavbarCli
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-siraj-sage bg-white px-4 pt-3 pb-6 shadow-lg">
+          <div className="xl:hidden border-t border-siraj-sage bg-white px-4 pt-3 pb-6 shadow-lg">
             <nav className="flex flex-col space-y-1.5" aria-label="قائمة الجوال">
               {navLinks.map((link) => {
                 const active = isActive(link.href);

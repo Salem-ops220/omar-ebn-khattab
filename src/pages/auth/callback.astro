@@ -1,0 +1,24 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AuthCallbackClient from '@/components/auth/AuthCallbackClient';
+---
+
+<BaseLayout
+  title="تأكيد البريد الإلكتروني | مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة"
+  description="صفحة تأكيد البريد الإلكتروني وتفعيل حسابك في مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة."
+>
+  <section class="bg-siraj-emerald text-white py-10 sm:py-12 border-b border-siraj-gold/30">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2 text-center">
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-white">
+        تأكيد البريد الإلكتروني
+      </h1>
+      <p class="text-sm sm:text-base text-siraj-sage">
+        مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة
+      </p>
+    </div>
+  </section>
+
+  <section class="py-12 sm:py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <AuthCallbackClient client:load />
+  </section>
+</BaseLayout>

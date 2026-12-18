@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import ReclamationFormClient from '@/components/tools/ReclamationFormClient';
 ---
 
 <BaseLayout
@@ -100,20 +101,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         6. الإبلاغ عن الأخطاء وتتبع التصحيحات بشفافية
       </h2>
       <p class="text-sm sm:text-base text-siraj-text leading-relaxed">
-        نرحّب بجميع الملاحظات العلمية واللغوية من طلبة العلم والأساتذة والمتعلمين. تُحفظ جميع تعديلات الدروس في سجلّ الإصدارات البرمجي (Git Version History) بشفافية كاملة.
+        نرحّب بجميع الملاحظات العلمية واللغوية والتقنية من طلبة العلم والأساتذة والمتعلمين. يمكنك إرسال ملاحظتك مباشرة عبر النموذج أدناه وستصل فوراً إلى صندوق الملاحظات في لوحة إدارة المدرسة:
       </p>
-      <div class="p-4 rounded-xl bg-white border border-siraj-sage flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="text-xs sm:text-sm text-siraj-text">
-          <strong>لإرسال استدراك علمي أو تصحيح: </strong>
-          يرجى ذكر عنوان الدرس والفقرة المعنية والمصدر المعتمد عبر البريد المخصّص للمدرسة:
-        </div>
-        <a
-          href="mailto:contact@omar-school.tn?subject=%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A9%20%D8%B9%D9%84%D9%85%D9%8A%D8%A9%20-%20%D9%85%D8%AF%D8%B1%D8%B3%D8%A9%20%D8%B9%D9%85%D8%B1%20%D8%A8%D9%86%20%D8%A7%D9%84%D8%AE%D8%B7%D8%A7%D8%A8%20%D8%A8%D8%A8%D8%B3%D4%83%D8%B1%D8%A9"
-          class="btn-primary text-xs sm:text-sm py-2.5 px-5 shrink-0"
-        >
-          مراسلة اللجنة العلمية بالمدرسة
-        </a>
-      </div>
+      <ReclamationFormClient client:load />
     </article>
   </section>
 </BaseLayout>

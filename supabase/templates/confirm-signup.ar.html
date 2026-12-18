@@ -1,0 +1,83 @@
+<!--
+  Supabase Auth -> Email Templates -> Confirm signup
+  Subject (الموضوع):
+  تأكيد بريدك الإلكتروني — مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة
+-->
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تأكيد بريدك الإلكتروني</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#F8F6EE;font-family:'IBM Plex Sans Arabic','Cairo',Tahoma,Arial,sans-serif;direction:rtl;text-align:right;color:#1E3029;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F8F6EE;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E7EDE3;border-radius:20px;overflow:hidden;">
+            <!-- Header -->
+            <tr>
+              <td style="background-color:#0B4B3A;padding:28px 24px;text-align:center;border-bottom:3px solid #C49B43;">
+                <p style="margin:0 0 6px 0;font-size:13px;font-weight:700;color:#C49B43;">
+                  علمٌ ينفع، وأثرٌ يبقى
+                </p>
+                <h1 style="margin:0;font-size:22px;font-weight:800;color:#FFFFFF;line-height:1.4;">
+                  مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة
+                </h1>
+              </td>
+            </tr>
+
+            <!-- Body -->
+            <tr>
+              <td style="padding:32px 28px;direction:rtl;text-align:right;">
+                <h2 style="margin:0 0 14px 0;font-size:20px;font-weight:800;color:#0B4B3A;">
+                  أهلاً بك! أكّد بريدك الإلكتروني لإكمال التسجيل
+                </h2>
+
+                <p style="margin:0 0 18px 0;font-size:15px;line-height:1.8;color:#1E3029;">
+                  شكراً لتسجيلك في المنصّة التعليمية لمدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله ببسكرة. لتفعيل حسابك والانتقال مباشرةً إلى لوحة التقدّم الدراسي، يُرجى الضغط على الزر أدناه:
+                </p>
+
+                <!-- Prominent Confirmation Button -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:26px 0;">
+                  <tr>
+                    <td align="center">
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        target="_blank"
+                        style="display:inline-block;background-color:#0B4B3A;color:#FFFFFF;text-decoration:none;font-size:16px;font-weight:700;padding:14px 36px;border-radius:999px;border:2px solid #C49B43;"
+                      >
+                        تأكيد البريد الإلكتروني وتفعيل الحساب
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:0 0 12px 0;font-size:13px;line-height:1.7;color:#64736B;">
+                  إذا لم يعمل الزر أعلاه، يمكنك نسخ الرابط التالي ولصقه في شريط العنوان في متصفحك:
+                </p>
+
+                <p style="margin:0 0 20px 0;padding:12px;background-color:#F8F6EE;border:1px solid #E7EDE3;border-radius:10px;font-size:12px;word-break:break-all;direction:ltr;text-align:left;color:#0B4B3A;">
+                  {{ .ConfirmationURL }}
+                </p>
+
+                <p style="margin:0;font-size:13px;line-height:1.7;color:#64736B;">
+                  إذا لم تقم بإنشاء هذا الحساب، يمكنك تجاهل هذه الرسالة بأمان ولن يتم تفعيل أي حساب.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="background-color:#F8F6EE;padding:18px 24px;text-align:center;border-top:1px solid #E7EDE3;">
+                <p style="margin:0;font-size:12px;color:#64736B;">
+                  مدرسة عمر بن الخطاب لتعليم القرآن الكريم وترتيله — بسكرة (تونس) • مبادرة تعليمية مجانية
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

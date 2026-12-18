@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BookOpen, AlertCircle } from 'lucide-react';
+import LessonHeading from './LessonHeading';
 import LessonWorkspace from './LessonWorkspace';
 import { fetchLessonBySlugFromSupabase } from '@/lib/supabase';
 import type { Lesson } from '@/types';
@@ -96,66 +97,9 @@ export default function CloudLessonViewer() {
 
   return (
     <div>
-      {lesson.reviewStatus !== 'approved' && (
-        <div className="bg-amber-50 border-b-2 border-amber-300 text-amber-950 py-3.5 px-4">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
-            <div className="flex items-center gap-2.5 font-bold">
-              <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0" />
-              <span>
-                {lesson.reviewNotice ||
-                  'هذا الدرس في مرحلة التجربة وينتظر المراجعة العلمية قبل النشر الرسمي.'}
-              </span>
-            </div>
-            <a
-              href="/editorial-policy"
-              className="text-xs font-extrabold text-siraj-emerald underline shrink-0"
-            >
-              الاطّلاع على السياسة العلمية ←
-            </a>
-          </div>
-        </div>
-      )}
+      <LessonHeading lesson={lesson} />
 
-      <section className="bg-siraj-emerald text-white py-10 sm:py-14 border-b border-siraj-gold/30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <nav className="text-xs text-siraj-sage flex items-center gap-2 flex-wrap">
-            <a href="/" className="hover:text-siraj-gold">
-              الرئيسية
-            </a>
-            <span>/</span>
-            <a href="/courses" className="hover:text-siraj-gold">
-              المسارات التعليمية
-            </a>
-            <span>/</span>
-            <a href={`/courses/${lesson.categorySlug}`} className="hover:text-siraj-gold">
-              {lesson.category}
-            </a>
-            <span>/</span>
-            <span className="text-siraj-gold font-bold">{lesson.titleAr}</span>
-          </nav>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-siraj-gold text-siraj-emerald-dark text-xs font-extrabold">
-              {lesson.category} • {lesson.module}
-            </span>
-            <span className="px-3 py-1 rounded-full bg-white/10 text-siraj-sage text-xs font-semibold">
-              المستوى: {lesson.difficulty}
-            </span>
-            <span className="px-3 py-1 rounded-full bg-white/10 text-siraj-sage text-xs font-semibold">
-              وقت القراءة التقديري: {lesson.durationMinutes} دقائق
-            </span>
-          </div>
-
-          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight">
-            {lesson.titleAr}
-          </h1>
-          <p className="text-base sm:text-lg text-siraj-sage/95 max-w-3xl leading-relaxed">
-            {lesson.description}
-          </p>
-        </div>
-      </section>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-12">
         <LessonWorkspace lesson={lesson} previousLesson={null} nextLesson={null}>
           {renderSimpleMarkdown(lesson.bodyMarkdown)}
         </LessonWorkspace>

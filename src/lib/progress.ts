@@ -1,4 +1,5 @@
 import type { UserLearningProgress } from '@/types';
+import { syncUserProgressToSupabase } from './supabase';
 
 export const PROGRESS_STORAGE_KEY = 'siraj_learning_progress_v1';
 
@@ -81,6 +82,8 @@ export function saveProgress(progress: UserLearningProgress): void {
   try {
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
     window.dispatchEvent(new CustomEvent('siraj:progress-updated', { detail: progress }));
+    // Non-blocking background sync to Supabase when user is signed in
+    void syncUserProgressToSupabase(progress);
   } catch {
     // Ignore storage quota errors gracefully
   }

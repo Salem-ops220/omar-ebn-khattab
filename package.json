@@ -12,7 +12,8 @@
     "typecheck": "astro check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "validate:content": "tsx scripts/validate-content.ts"
+    "validate:content": "tsx scripts/validate-content.ts",
+    "ping:supabase": "node scripts/ping-supabase.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^3.1.0",
